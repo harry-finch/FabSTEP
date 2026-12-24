@@ -2215,7 +2215,7 @@ SolidMeasurement measure_solid(const TopoDS_Shape& shape, Status status,
   std::optional<rolling_domain::Data> rolling;
   if(rolling_domain::candidate(faces)) rolling=rolling_domain::verify(shape,status).data;
   if(corner_domain::candidate(faces)) corner=corner_domain::verify(shape,status).data;
-  if (cylinder_spline && found.planar==2 && found.cylindrical==2 && faces.Extent()==4) {
+  if (cylinder_spline && drilled_shaft_faces(shape)) {
     try { shaft=verify_drilled_shaft(shape,0.); }
     catch(const std::exception& e){throw CadFailure{status,e.what()};}
   } else if (cylinder_spline && found.planar==11 && found.cylindrical==2 && found.partial==2 && faces.Extent()==13) {
@@ -2978,7 +2978,7 @@ std::vector<RevolutionGrid> check_meshing_resolution(const TopoDS_Shape& shape, 
               junctions.emplace(edges.FindIndex(pocket.seam),unequal_pocket::mesh_segments(pocket.data,deflection,mesh_angle));
               continue;
             }
-            if(faces.Extent()==4) {
+            if(drilled_shaft_faces(solid)) {
               for(const auto& [e,n]:verify_drilled_shaft(solid,deflection).mesh_edges)
                 junctions.emplace(edges.FindIndex(e),n);
               continue;

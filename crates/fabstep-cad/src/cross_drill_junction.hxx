@@ -5,7 +5,7 @@ template<class Error>
 void set_cross_drill_junction(const TopoDS_Edge& edge, const TopoDS_Face& small,
     const TopoDS_Face& big, const gp_Pnt& center, const gp_Vec& x, const gp_Vec& y,
     const gp_Vec& z, double sine, double cosine, double offset, double r, double R,
-    const Error& invalid) {
+    const Error& invalid, double span = .15) {
   const BRepAdaptor_Curve curve(edge);
   const double first = curve.FirstParameter(), last = curve.LastParameter(),
                period = 2. * std::acos(-1.);
@@ -38,7 +38,7 @@ void set_cross_drill_junction(const TopoDS_Edge& edge, const TopoDS_Face& small,
     cyl[j] = BRepAdaptor_Surface(faces[j]).Cylinder();
   }
   const int n =
-      std::max(2, static_cast<int>(std::ceil(std::abs(dt) / .15))); // max 42 quintic spans
+      std::max(2, static_cast<int>(std::ceil(std::abs(dt) / span))); // 42 quintic spans by default
   const double step = dt / n;
   TColgp_Array1OfPnt poles(1, 5 * n + 1);
   TColgp_Array1OfPnt2d pa(1, 5 * n + 1), pb(1, 5 * n + 1);

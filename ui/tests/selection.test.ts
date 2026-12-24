@@ -222,6 +222,11 @@ test('shaft and transverse bore require two distinct cylindrical wall indices', 
   assert.deepEqual(attributions([body])[0].families,['shaft_wall','shaft_wall','plane']);
   body.rounded_recognition!.triangle_faces[1].index=2;
   assert.equal(attributions([body])[0].families,null);
+  // The third wall only exists on a tube, as its coaxial hole.
+  body.rounded_recognition!.model.drilled_shaft!.tube={radius_mm:2,rims:[[],[]]};
+  assert.deepEqual(attributions([body])[0].families,['shaft_wall','shaft_wall','plane']);
+  body.rounded_recognition!.triangle_faces[1].index=3;
+  assert.equal(attributions([body])[0].families,null);
   body.rounded_recognition!.triangle_faces[1].index=1;
   delete body.rounded_recognition!.model.drilled_shaft;
   assert.equal(attributions([body])[0].families,null);

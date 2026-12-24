@@ -1584,7 +1584,7 @@ pub fn build_rounded_step_with_token_groups(
         arrays;
     let counts = [
         model.revolved.mixed.planes.len(),
-        model.revolved.mixed.cylinders.len() + 2 * usize::from(model.drilled_shaft.is_some()),
+        model.revolved.mixed.cylinders.len() + model.shaft_wall_count(),
         model.partial_cylinder_count(),
         model.revolved.cones.len(),
         model.spheres.len(),

@@ -331,7 +331,7 @@ fn rounded_face_counts(model: &fabstep_core::RoundedModel) -> [usize; 12] {
     let m = &model.revolved.mixed;
     [
         m.planes.len(),
-        m.cylinders.len() + 2 * usize::from(model.drilled_shaft.is_some()),
+        m.cylinders.len() + model.shaft_wall_count(),
         model.partial_cylinder_count(),
         model.revolved.cones.len(),
         model.spheres.len(),

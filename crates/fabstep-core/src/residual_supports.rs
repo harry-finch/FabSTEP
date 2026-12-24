@@ -31,19 +31,19 @@ fn unit(v: V) -> Option<V> {
 
 /// Small least-squares systems, with column scaling and a rank guard. A
 /// singular ray/normal configuration nominates nothing.
-struct System<const N: usize> {
+pub(crate) struct System<const N: usize> {
     gram: [[f64; N]; N],
     rhs: [f64; N],
 }
 impl<const N: usize> System<N> {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             gram: [[0.; N]; N],
             rhs: [0.; N],
         }
     }
 
-    fn row(&mut self, row: [f64; N], value: f64) {
+    pub(crate) fn row(&mut self, row: [f64; N], value: f64) {
         for (i, &coefficient) in row.iter().enumerate() {
             self.rhs[i] += coefficient * value;
             for (entry, v) in self.gram[i].iter_mut().zip(row) {
@@ -52,7 +52,7 @@ impl<const N: usize> System<N> {
         }
     }
 
-    fn solve(mut self) -> Option<[f64; N]> {
+    pub(crate) fn solve(mut self) -> Option<[f64; N]> {
         let scales = std::array::from_fn::<_, N, _>(|i| self.gram[i][i].sqrt());
         if scales.iter().any(|s| !s.is_finite() || *s == 0.) {
             return None;

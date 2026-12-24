@@ -1,8 +1,12 @@
-# État — 24 décembre 2026
+# État — 25 décembre 2026
 
 **V1 mécanique 1.0.0 acceptée ; extensions post-v1 dans le build de développement.** Rust/OCCT, Svelte 5/Tauri, GPL-3.0-or-later. `main` est la branche de référence pour le développement et les fusions. Elle contient les jalons géométriques et l’intégration NEON (R-112). Les décisions et résultats par lot figurent dans le [registre R-112](docs/INT_AUDIT_01.md#neon--audit-du-19-novembre-2026-r-112). Historique et mesures détaillés dans [DEVLOG](DEVLOG.md) et [VALIDATION](docs/VALIDATION.md), suivi utilisateur dans [ROADMAP](ROADMAP.md).
 
 ## Version et validation courantes
+
+Sur `geometry/goupille-circlip`, Auto reconstruit les circlips, les pièces inclinées (R-135) et les tubes percés d’un seul côté (R-136). Le circlip, la goupille et la poulie du corpus public ont les familles de faces de leur référence, aux deux densités. Les neuf autres pièces sont inchangées ; la bride, l’accouplement et l’écrou restent en partie facettisés. Essais utilisateur en A-149 et A-150, résultats en [V-1293](docs/VALIDATION.md#v-1293--circlips-et-pièces-inclinées-r-135) et [V-1294](docs/VALIDATION.md#v-1294--tube-percé-dun-seul-côté-r-136).
+
+La CI macOS rend de nouveau un verdict complet : les quatre jobs sont verts sur `ci/duree-controle-macos` (R-134), `moteur` en 21 min 22 s.
 
 Le périmètre fonctionnel v1 est gelé sur `audit/gel-v1`. Les huit constats d’AUDIT-03 et leurs preuves sont consignés dans [le registre](docs/INT_AUDIT_01.md#audit-03--gel-fonctionnel-v1) et [V-1288](docs/VALIDATION.md#v-1288--correctifs-du-gel-fonctionnel-v1). La candidate locale est `artifacts/FabSTEP.app`. Les 17 actions de recette restantes ont été clôturées dans FabBoard le 20 novembre à la demande de l’utilisateur. La [release GitHub v1.0](https://github.com/harry-finch/FabSTEP/releases/tag/v1.0) distribue les paquets macOS 26+ Apple Silicon, Windows x64 et Ubuntu 26.04 amd64. Les essais sur les paquets figurent en V-1291. R-019 attend un retour sur poste utilisateur. La signature Developer ID et la notarisation restent ouvertes en R-018. Flansch (R-085) et le rapport CLI/MCP (R-118) restent au suivi post-v1.
 

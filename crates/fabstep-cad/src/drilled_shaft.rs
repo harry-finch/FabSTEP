@@ -12,6 +12,8 @@ struct NativeDrilledShaft {
     bore_radius: f64,
     offset: f64,
     level: f64,
+    /// Zero for a solid shaft.
+    inner_radius: f64,
 }
 unsafe extern "C" {
     fn fabstep_build_drilled_shaft(
@@ -29,11 +31,13 @@ pub(super) fn build(
     let invalid = || {
         FabError::new(
             "cad.invalid_model",
-            "Les quatre faces ou les contours de l’arbre percé sont incohérents.",
+            "Les faces ou les contours de l’arbre percé sont incohérents.",
         )
     };
     let s = model.drilled_shaft.as_deref().ok_or_else(invalid)?;
     let m = &model.revolved.mixed;
+    // One coaxial wall for a shaft, two for a tube.
+    let walls = 1 + usize::from(s.tube.is_some());
     if !m.arcs.is_empty()
         || !m.elliptic_arcs.is_empty()
         || !m.cylinders.is_empty()
@@ -49,17 +53,24 @@ pub(super) fn build(
         || model.linear_blend.is_some()
         || model.unequal_pocket.is_some()
         || m.planes.len() != 2
-        || m.rings.len() != 2
+        || m.rings.len() != 2 * walls
         || !s.valid_witnesses(&m.vertices)
     {
         return Err(invalid());
     }
-    for (i, (p, r)) in m.planes.iter().zip(&m.rings).enumerate() {
+    let radii = [
+        s.radius_mm,
+        s.tube.as_ref().map_or(s.radius_mm, |t| t.radius_mm),
+    ];
+    for (ring, r) in m.rings.iter().enumerate() {
+        let (i, wall) = (ring % 2, ring / 2);
+        let p = &m.planes[i];
         let sign = if i == 0 { -1. } else { 1. };
         let z = if i == 0 { 0. } else { s.height_mm };
-        if !matches!(p.loops.as_slice(),[MixedLoop::Circle {ring}] if *ring==i)
+        if p.loops.len() != walls
+            || !matches!(p.loops[wall], MixedLoop::Circle { ring: found } if found == ring)
             || !r.radius_mm.is_finite()
-            || (r.radius_mm - s.radius_mm).abs() > 1e-8
+            || (r.radius_mm - radii[wall]).abs() > 1e-8
             || (0..3).any(|j| {
                 [
                     (r.center[j] - (s.origin[j] + s.shaft_axis[j] * z)).abs(),
@@ -82,8 +93,17 @@ pub(super) fn build(
         bore_radius: s.bore_radius_mm,
         offset: s.bore_offset_mm,
         level: s.bore_height_mm,
+        inner_radius: s.tube.as_ref().map_or(0., |t| t.radius_mm),
     };
-    let ids = tokens.map(|t| [t.planes[0], t.planes[1], t.cylinders[0], t.cylinders[1]]);
+    let ids = tokens.map(|t| {
+        [
+            t.planes[0],
+            t.planes[1],
+            t.cylinders[0],
+            t.cylinders[1],
+            t.cylinders.get(2).copied().unwrap_or_default(),
+        ]
+    });
     native_step(|out, error, capacity| unsafe {
         fabstep_build_drilled_shaft(
             &native,

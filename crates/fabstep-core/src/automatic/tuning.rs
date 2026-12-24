@@ -1,6 +1,6 @@
 //! Screen optional tolerances on the same welded mesh and closed adjacency.
 //! Only the caller can certify the winning geometry after native STEP transfer.
-use super::{recognize_with_adjacency, validate};
+use super::{recognize_with_adjacency, validate, AlignedSource};
 use crate::{
     math::{dot, sub},
     Analysis, FabError, Options, ReconstructionMode, RoundedFaceRef, RoundedRecognition,
@@ -24,12 +24,19 @@ const FACTORS: [(f64, f64); 5] = [(5., 1.), (1., 2.), (10., 1.), (5., 2.), (10.,
 pub struct AutomaticTuningBudget {
     trials: usize,
     triangle_evaluations: usize,
+    /// Triangles presented after removing the rounding of tilted bodies. This
+    /// separate allowance leaves every tolerance trial available.
+    aligned_triangles: usize,
 }
 
 impl AutomaticTuningBudget {
     fn can_try(&self, triangles: usize) -> bool {
         self.trials < FACTORS.len()
             && triangles <= TRIANGLE_TRIAL_BUDGET - self.triangle_evaluations
+    }
+
+    fn can_align(&self, triangles: usize) -> bool {
+        triangles <= TRIANGLE_TRIAL_BUDGET - self.aligned_triangles
     }
 }
 
@@ -55,20 +62,54 @@ pub fn recognize_automatic_candidates(
         || options.cylinder_fit_tolerance_mm != defaults.cylinder_fit_tolerance_mm
         || options.weld_tolerance_mm != defaults.weld_tolerance_mm
         || options.max_deviation_mm != defaults.max_deviation_mm
-        || !budget.can_try(triangles)
+        || !(budget.can_try(triangles) || budget.can_align(triangles))
         || !curved_residual(&baseline, &adjacency)
     {
         return Ok((baseline, None));
     }
 
     let mut best = None;
+    let mut face_limit = distinct_faces(&baseline);
+    // Rounding of a tilted part first: no tolerance changes. When it helps,
+    // the optional tolerances below are screened on the same working copy.
+    let mut aligned = if budget.can_align(triangles) {
+        AlignedSource::new(a, options, &adjacency).unwrap_or(None)
+    } else {
+        None
+    };
+    if let Some(copy) = &aligned {
+        budget.aligned_triangles += triangles;
+        let trial = Options {
+            align_source: true,
+            ..options.clone()
+        };
+        let proposal = copy
+            .recognize(&trial, None, &adjacency)
+            .ok()
+            .filter(|r| improved_coverage(&baseline, r) && distinct_faces(r) < face_limit);
+        check_current()?;
+        match proposal {
+            Some(recognition) => {
+                face_limit = distinct_faces(&recognition);
+                let complete = !curved_residual(&recognition, &adjacency);
+                best = Some(AutomaticCandidate {
+                    options: trial,
+                    recognition,
+                });
+                if complete || triangles > DENSE_THRESHOLD {
+                    return Ok((baseline, best));
+                }
+            }
+            None => aligned = None,
+        }
+    }
     let ceiling = options.max_deviation_mm.min(0.01);
     // For denser inputs, require measured support/rim evidence before paying
     // for a single optional recognition. No retry per pair or per boundary.
     let dense_factors;
     let factors = if triangles > DENSE_THRESHOLD {
         dense_factors = dense_nomination(a, &baseline, &adjacency, options);
-        if dense_factors.is_none() {
+        if dense_factors.is_none() || !budget.can_try(triangles) {
             check_current()?;
             return Ok((baseline, None));
         }
@@ -76,7 +117,6 @@ pub fn recognize_automatic_candidates(
     } else {
         &FACTORS
     };
-    let mut face_limit = distinct_faces(&baseline);
     for &(plane_factor, radial_factor) in factors {
         if !budget.can_try(triangles) {
             break;
@@ -90,11 +130,15 @@ pub fn recognize_automatic_candidates(
         let trial = Options {
             plane_tolerance_mm: plane,
             cylinder_fit_tolerance_mm: radial,
+            align_source: aligned.is_some(),
             ..options.clone()
         };
         budget.trials += 1;
         budget.triangle_evaluations += triangles;
-        let candidate = recognize_with_adjacency(a, &trial, None, &adjacency);
+        let candidate = match &aligned {
+            Some(copy) => copy.recognize(&trial, None, &adjacency),
+            None => recognize_with_adjacency(a, &trial, None, &adjacency),
+        };
         check_current()?;
         let Ok(candidate) = candidate else {
             // An optional proof can refuse this partition or exhaust its budget.
@@ -333,19 +377,24 @@ mod tests {
     #[test]
     fn cancellation_after_a_probe_discards_its_winner() {
         let opts = options();
-        let mut calls = 0;
-        let mut budget = AutomaticTuningBudget::default();
-        let result =
-            recognize_automatic_candidates(&octant(&opts), &opts, &mut budget, &mut || {
+        let source = octant(&opts);
+        // The third check follows the aligned copy, the fifth the first
+        // tolerance trial. Both stop before their proposal is returned.
+        for (stop, trials) in [(3, 0), (5, 1)] {
+            let mut calls = 0;
+            let mut budget = AutomaticTuningBudget::default();
+            let result = recognize_automatic_candidates(&source, &opts, &mut budget, &mut || {
                 calls += 1;
-                if calls == 4 {
+                if calls == stop {
                     Err(FabError::new("engine.stale", "cancelled"))
                 } else {
                     Ok(())
                 }
             });
-        assert!(matches!(result, Err(e) if e.code == "engine.stale"));
-        assert_eq!(budget.trials, 1);
+            assert!(matches!(result, Err(e) if e.code == "engine.stale"));
+            assert_eq!(budget.trials, trials);
+            assert_eq!(budget.aligned_triangles, source.mesh.triangles.len());
+        }
     }
 
     #[test]
@@ -355,11 +404,13 @@ mod tests {
         for mut budget in [
             AutomaticTuningBudget {
                 trials: FACTORS.len(),
-                triangle_evaluations: 0,
+                aligned_triangles: TRIANGLE_TRIAL_BUDGET,
+                ..Default::default()
             },
             AutomaticTuningBudget {
-                trials: 0,
                 triangle_evaluations: TRIANGLE_TRIAL_BUDGET - source.mesh.triangles.len() + 1,
+                aligned_triangles: TRIANGLE_TRIAL_BUDGET - source.mesh.triangles.len() + 1,
+                ..Default::default()
             },
         ] {
             let (_, tuned) =

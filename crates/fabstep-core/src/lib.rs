@@ -89,6 +89,9 @@ pub struct Options {
     pub reconstruction: ReconstructionMode,
     /// Allow bounded automatic proposals. Callers with explicit tolerances set this to false.
     pub auto_tune: bool,
+    /// Automatic mode only: recognize on a copy freed from its file rounding
+    /// in the frame of the part. Set by an accepted proposal when replayed.
+    pub align_source: bool,
     pub cylinder_fit_tolerance_mm: f64,
     pub max_deviation_mm: f64,
 }
@@ -100,6 +103,7 @@ impl Default for Options {
             plane_tolerance_mm: 1e-6,
             reconstruction: ReconstructionMode::Planar,
             auto_tune: true,
+            align_source: false,
             cylinder_fit_tolerance_mm: 1e-5,
             max_deviation_mm: 0.05,
         }
@@ -566,6 +570,13 @@ pub struct RoundedModel {
 }
 
 impl RoundedModel {
+    /// Cylindrical walls of a pierced shaft, counted with the complete cylinders.
+    pub fn shaft_wall_count(&self) -> usize {
+        self.drilled_shaft
+            .as_ref()
+            .map_or(0, |s| 2 + usize::from(s.tube.is_some()))
+    }
+
     /// Number of partial cylindrical faces addressable by the source owners.
     pub fn partial_cylinder_count(&self) -> usize {
         if self.unequal_pocket.is_some() {
@@ -579,7 +590,8 @@ impl RoundedModel {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RoundedFaceRef {
-    /// 0 is the convex shaft wall, 1 the concave transverse bore.
+    /// 0 is the convex shaft wall, 1 the concave transverse bore, and 2 the
+    /// coaxial hole of a tube.
     ShaftWall {
         index: usize,
     },
@@ -671,7 +683,7 @@ mod complete_sphere;
 mod complete_torus;
 mod cross_drill;
 mod drilled_shaft;
-pub use drilled_shaft::DrilledShaft;
+pub use drilled_shaft::{DrilledShaft, TubeBore};
 mod math;
 mod mesh_section;
 mod oblique_pocket;

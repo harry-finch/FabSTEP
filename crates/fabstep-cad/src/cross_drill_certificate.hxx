@@ -611,15 +611,15 @@ inline void visit(State& s,const std::array<Net,3>& n,int depth) {
 
 // For centered, orthogonal axes the two branches remain separated by
 // 2*sqrt(R²-r²). The local edge bounds below use that actual separation.
-inline bool resolvedRadii(double small, double large, double uncertainty = 0.) {
+inline bool resolvedRadii(double small, double large, double uncertainty = 0., double ratio = 1.5) {
   return std::isfinite(small) && std::isfinite(large) && small > 0. &&
-         large - 1.5 * small > 2.5 * uncertainty;
+         large - ratio * small > 2.5 * uncertainty;
 }
 
 inline Certificate certifyEdge(const TopoDS_Edge& edge,const TopoDS_Face& face1,
                                const TopoDS_Face& face2,double r,double R,
                                const Budget& budget=Budget{},const certificate_detail::LocalFrame* frame=nullptr,double offset=0.,
-                               bool exterior_shaft=false) {
+                               bool exterior_shaft=false,double ratio=1.5) {
   using namespace certificate_detail;
   Counter counter{0,budget.max_work};Scope scope(counter);
   Certificate result;
@@ -628,7 +628,7 @@ inline Certificate certifyEdge(const TopoDS_Edge& edge,const TopoDS_Face& face1,
     static_assert(std::numeric_limits<double>::is_iec559,"binary64 interval arithmetic required");
     // The convex shaft can have an eccentric bore outside its own radius.
     // The residual and axial derivative bounds below use |offset|+r.
-    if(!std::isfinite(offset)||(!exterior_shaft && std::abs(offset)>r)||!resolvedRadii(r+std::abs(offset),R)||!std::isfinite(budget.tolerance_mm)||budget.tolerance_mm<=0.||budget.max_depth<0||budget.max_depth>30||budget.max_leaves==0||budget.max_leaves>65'536)
+    if(!std::isfinite(offset)||(!exterior_shaft && std::abs(offset)>r)||!resolvedRadii(r+std::abs(offset),R,0.,ratio)||!std::isfinite(budget.tolerance_mm)||budget.tolerance_mm<=0.||budget.max_depth<0||budget.max_depth>30||budget.max_leaves==0||budget.max_leaves>65'536)
       throw Failure{"invalid_laboratory_contract"};
     double first,last;
     RawSpline space=curve3(edge,first,last);

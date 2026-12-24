@@ -10,6 +10,10 @@ pub struct AutoAdjustment {
     pub requested_cylinder_fit_tolerance_mm: f64,
     pub plane_tolerance_mm: f64,
     pub cylinder_fit_tolerance_mm: f64,
+    /// The proposal was recognized on a copy freed from the rounding of a
+    /// tilted file. Tolerances can then equal the requested ones.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub source_aligned: bool,
 }
 
 impl AutoAdjustment {
@@ -18,6 +22,7 @@ impl AutoAdjustment {
             plane_tolerance_mm: self.plane_tolerance_mm,
             cylinder_fit_tolerance_mm: self.cylinder_fit_tolerance_mm,
             auto_tune: false,
+            align_source: self.source_aligned,
             ..requested.clone()
         }
     }
@@ -77,6 +82,7 @@ pub(crate) fn build(
                 requested_cylinder_fit_tolerance_mm: options.cylinder_fit_tolerance_mm,
                 plane_tolerance_mm: selected.plane_tolerance_mm,
                 cylinder_fit_tolerance_mm: selected.cylinder_fit_tolerance_mm,
+                source_aligned: selected.align_source,
             });
             return Ok(conversion);
         }

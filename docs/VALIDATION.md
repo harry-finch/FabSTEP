@@ -3096,4 +3096,56 @@ Deux causes ont été mesurées. Le profil de test compilait la géométrie sans
 | `bureau` | 58 tests du bureau, 11 du worker, transfert de bout en bout avec le vrai helper | 93 s |
 | `gros-stl` | 186 tests réussis, 5 ignorés | 239 s |
 
-Les compilations partaient de zéro et trois sections tournaient ensemble au début : ces durées sont des ordres de grandeur. Cargo recense 832 tests dans le workspace, soit exactement les 813 réussis et les 19 ignorés du lanceur. Des suites factices confirment qu’un échec, un plantage, une sortie sans verdict ou une liste vide font échouer la section. Avec des commandes simulées, l’appel sans argument lance toutes les commandes de l’ancien script, `cargo test --workspace` étant remplacé par le lanceur. Les quatre sections ont été exécutées séparément, sans rejouer l’enchaînement complet réel. La durée sur les machines de GitHub reste à mesurer après l’envoi de la branche.
+Les compilations partaient de zéro et trois sections tournaient ensemble au début : ces durées sont des ordres de grandeur. Cargo recense 832 tests dans le workspace, soit exactement les 813 réussis et les 19 ignorés du lanceur. Des suites factices confirment qu’un échec, un plantage, une sortie sans verdict ou une liste vide font échouer la section. Avec des commandes simulées, l’appel sans argument lance toutes les commandes de l’ancien script, `cargo test --workspace` étant remplacé par le lanceur. Les quatre sections ont été exécutées séparément, sans rejouer l’enchaînement complet réel.
+
+Sur les machines de GitHub, l’[exécution 51679478445](https://github.com/harry-finch/FabSTEP/actions/runs/51679478445) du commit `24a4a4c` rend un verdict positif sur les quatre jobs : `moteur` en 21 min 22 s, les trois autres en moins de 5 minutes.
+
+## V-1293 — Circlips et pièces inclinées R-135
+
+Le circlip du corpus public n’avait aucun cylindre reconnu et la poulie en avait 23 sur 43. Résultats d’Auto sur les STL inchangés du corpus R-122, comparés aux faces du STEP de référence :
+
+| Pièce, aux deux densités | Avant | Après | Référence |
+| --- | --- | --- | --- |
+| Circlip | 284 et 407 facettes | 6 plans, 8 cylindres | 6 plans, 8 cylindres |
+| Poulie | 64 plans, 23 cylindres, 2 cônes | 4 plans, 43 cylindres, 2 cônes | 4 plans, 43 cylindres, 2 cônes |
+
+Le circlip public mesure 61,50941 mm³, comme sa référence. L’écart mesuré est de 0,0367 et 0,0163 mm suivant la densité, celui de la poulie de 0,0384 et 0,0171 mm, pour un budget de 0,05 mm. Compenser l’arrondi déplace au plus 3,3·10⁻⁷ mm sur le circlip.
+
+Le rejeu complet du corpus donne des mesures géométriques identiques à la référence sur les 18 autres STL et les deux témoins négatifs. Sur la bride, le temps processeur avant et après est le même : 23,4 et 23,8 s, puis 51,8 et 52,7 s à la densité fine, les deux versions étant lancées côte à côte. Les six lignes modifiées ont été reportées dans `baseline.json`.
+
+Le diagnostic vient de trois mesures. Six pièces du corpus, inclinées puis réencodées en f32, perdaient toutes leurs cylindres ; avec la compensation elles retrouvent les familles de leur version droite. L’alésage du circlip couvre 340°, au-delà de l’ancien maximum de 330°. Ses arcs restants n’ont que sept et quatre points.
+
+Le corpus `fixtures/ring_and_pin` est modélisé et maillé par FreeCAD avec d’autres cotes. Sur trois circlips (incliné à deux densités, puis droit), chaque face du STEP possède exactement les triangles d’une face CAO. Le volume est exact à 10⁻⁶ près et l’écart reste sous 0,0394 mm. `cargo test -p fabstep-app --test ring_and_pin` vérifie aussi que les coordonnées source ne changent pas, que la pièce droite ne déclenche aucun essai, que le verrou des tolérances le désactive et qu’une correction guidée rejoue le même alignement. Les tests du core couvrent un détail supérieur à l’arrondi, une pièce sans face, les arcs trop courts ou non coaxiaux, un sommet déplacé, le budget et l’annulation.
+
+Le témoin `pocket_fillet/rotated_f32.stl` était attendu en facettes. Il passe désormais les contrôles stricts des cas positifs : douze faces, volume, bornes, arcs d’arrêt, tangences et correspondance exacte. Avec `auto_tune: false`, il garde ses facettes.
+
+## V-1294 — Tube percé d’un seul côté R-136
+
+La goupille publique passe de 246 et 362 faces planes à deux plans et trois cylindres aux deux densités, comme sa référence. L’écart mesuré vaut 0,0294 et 0,0188 mm.
+
+| Témoin | Faces | Volume (mm³) | Volume exact | Écart (mm) |
+| --- | --- | ---: | ---: | ---: |
+| Goupille publique, coarse | 2 plans, 3 cylindres | 55,367895 | 55,367896 | 0,0294 |
+| Goupille publique, fine | 2 plans, 3 cylindres | 55,367897 | 55,367896 | 0,0188 |
+| `pin-coarse` | 2 plans, 3 cylindres | 309,033232 | 309,033232 | 0,0350 |
+| `pin-fine` | 2 plans, 3 cylindres | 309,033238 | 309,033232 | 0,0244 |
+| `pin-tilted` | 2 plans, 3 cylindres | 309,033246 | 309,033232 | 0,0244 |
+| `pin-limit` | 2 plans, 3 cylindres | 364,492305 | 364,492303 | 0,0244 |
+| `pin-offset` | 2 plans, 3 cylindres | 475,228190 | 475,228185 | 0,0231 |
+
+Le volume exact vient d’une intégration numérique indépendante du moteur. Celui de FreeCAD s’en écarte jusqu’à 1,2·10⁻⁵ sur ces faces. Les quatre premières goupilles du corpus ont d’abord été refusées alors que celle du corpus public passait : l’axe du perçage, déduit de deux facettes étroites, était faux de 7·10⁻⁵ rad. Il est maintenant affiné sur tous les sommets du perçage.
+
+Un perçage borgne, deux parois percées, un trou oblong et une bouche déformée de 0,02 mm gardent un solide valide sans tube reconnu. Neuf modèles falsifiés sont refusés par le constructeur avec `cad.invalid_model` : alésage retiré, rayon modifié ou non fini, paroi opposée, contours échangés, inversés ou absents. La correction guidée n’est pas prise en charge sur ce domaine.
+
+Un balayage hors dépôt de 76 autres tubes fait varier la taille (rayon de 1 à 400 mm), l’épaisseur, le décalage, le maillage et le rapport jusqu’à sa limite. Chaque conversion aboutit, avec cinq faces dans le domaine et des facettes au-delà : rayon ou hauteur de plus de 32 mm, écart de forme supérieur au budget, perçage à 0,1 mm d’un fond ou moins.
+
+Contrôles exécutés pour R-135 et R-136, dans des copies séparées du dépôt :
+
+| Section | Résultat |
+| --- | --- |
+| `moteur` | 166 suites, 827 tests réussis, 19 ignorés |
+| `qualite` | 33 tests Python dont 11 ignorés, 260 tests UI, Svelte, build Vite, formatage et Clippy strict sur les trois graphes |
+| `bureau` | 70 tests réussis, transfert avec le vrai helper compris |
+| `gros-stl` | 186 tests réussis, 5 ignorés |
+
+Le cas `pin-limit` et le rejeu d’une correction guidée ont été ajoutés ensuite ; les six tests de `ring_and_pin` passent sur l’état final. Relus dans FreeCAD, les STEP du circlip, de la goupille et de la poulie ont les mêmes familles de faces et les mêmes rayons à 10⁻⁴ mm que leurs références. Les essais dans Fusion restent à faire (A-149, A-150).

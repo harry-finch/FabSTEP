@@ -125,7 +125,14 @@ fn check_stopping_arc(
 #[test]
 fn auto_reimports_one_concave_fillet_stopped_by_the_pocket_end_walls() {
     let manifest: serde_json::Value = serde_json::from_slice(&fixture("manifest.json")).unwrap();
-    for name in manifest["positives"].as_array().unwrap() {
+    // The f32 copy of the tilted part must meet the same analytic dimensions.
+    let precision = manifest["precision_controls"].as_array().unwrap();
+    for name in manifest["positives"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .chain(precision)
+    {
         let name = name.as_str().unwrap();
         let expected: Pocket = serde_json::from_value(manifest["cases"][name].clone()).unwrap();
         let options = options();
@@ -258,11 +265,44 @@ fn check_planar_fallback(document: &ProvenancedDocumentConversion) {
 }
 
 #[test]
-fn oblique_binary_roundoff_keeps_a_faithful_faceted_solid() {
-    let doc =
-        convert_document_with_provenance(&fixture("rotated_f32.stl"), InputFormat::Stl, &options())
-            .unwrap();
-    check_planar_fallback(&doc);
+fn oblique_binary_roundoff_is_compensated_only_by_the_automatic_adjustment() {
+    let convert = |auto_tune| {
+        let options = Options {
+            auto_tune,
+            ..options()
+        };
+        convert_document_with_provenance(&fixture("rotated_f32.stl"), InputFormat::Stl, &options)
+            .unwrap()
+    };
+    let doc = convert(true);
+    let adjustment = doc.report.bodies[0]
+        .conversion
+        .auto_adjustment
+        .as_ref()
+        .unwrap();
+    let defaults = Options::default();
+    assert!(adjustment.source_aligned);
+    assert_eq!(
+        (
+            adjustment.plane_tolerance_mm,
+            adjustment.cylinder_fit_tolerance_mm
+        ),
+        (
+            defaults.plane_tolerance_mm,
+            defaults.cylinder_fit_tolerance_mm
+        )
+    );
+    // The audited source keeps the coordinates read from the file.
+    let doc_without = convert(false);
+    let source = |d: &ProvenancedDocumentConversion| {
+        d.report.bodies[0].conversion.analysis.mesh.vertices.clone()
+    };
+    assert_eq!(source(&doc), source(&doc_without));
+    assert!(doc_without.report.bodies[0]
+        .conversion
+        .auto_adjustment
+        .is_none());
+    check_planar_fallback(&doc_without);
 }
 
 #[test]

@@ -1,15 +1,33 @@
 // Uses the same continuous Hermite/pcurve and degree-one cycle certificates
 // as cross_drill, with a convex outer wall and a concave bore between mouths.
+// A tube adds a coaxial concave wall: the bore then joins the two walls on one
+// side, instead of both sides of the outer one.
 #include "drilled_shaft.hxx"
 #include "drilled_shaft_volume.hxx"
+bool drilled_shaft_faces(const TopoDS_Shape &shape) {
+  TopTools_IndexedMapOfShape faces;
+  TopExp::MapShapes(shape, TopAbs_FACE, faces);
+  if (faces.Extent() != 4 && faces.Extent() != 5)
+    return false;
+  int planes = 0, cylinders = 0;
+  for (int i = 1; i <= faces.Extent(); ++i) {
+    const auto type = BRepAdaptor_Surface(TopoDS::Face(faces(i))).GetType();
+    planes += type == GeomAbs_Plane;
+    cylinders += type == GeomAbs_Cylinder;
+  }
+  return planes == 2 && planes + cylinders == faces.Extent();
+}
+
 DrilledShaftProof verify_drilled_shaft(const TopoDS_Shape &shape, double deflection) {
   constexpr double tol = 1.e-7;
   const char *bad =
       "Les deux supports, les bouchons ou les branches de l’arbre percé sont incohérents.";
   TopTools_IndexedMapOfShape faces;
   TopExp::MapShapes(shape, TopAbs_FACE, faces);
-  require(faces.Extent() == 4, bad);
-  TopoDS_Face shaft, bore;
+  require(drilled_shaft_faces(shape), bad);
+  const bool tube = faces.Extent() == 5;
+  TopoDS_Face shaft, bore, hollow;
+  std::vector<TopoDS_Face> concave;
   std::vector<TopoDS_Face> caps;
   for (int i = 1; i <= faces.Extent(); ++i) {
     const auto f = TopoDS::Face(faces(i));
@@ -19,11 +37,23 @@ DrilledShaftProof verify_drilled_shaft(const TopoDS_Shape &shape, double deflect
       continue;
     }
     require(s.GetType() == GeomAbs_Cylinder, bad);
-    auto &target = exterior_cylinder(f, s) ? shaft : bore;
+    if (!exterior_cylinder(f, s)) {
+      concave.push_back(f);
+      continue;
+    }
+    require(shaft.IsNull(), bad);
+    shaft = f;
+  }
+  require(caps.size() == 2 && !shaft.IsNull() && concave.size() == (tube ? 2 : 1), bad);
+  // The coaxial hole follows the shaft axis, the bore crosses it.
+  for (const auto &f : concave) {
+    const bool coaxial = tube && BRepAdaptor_Surface(f).Cylinder().Axis().Direction().IsParallel(
+                                     BRepAdaptor_Surface(shaft).Cylinder().Axis().Direction(), 1.e-9);
+    auto &target = coaxial ? hollow : bore;
     require(target.IsNull(), bad);
     target = f;
   }
-  require(caps.size() == 2 && !shaft.IsNull() && !bore.IsNull(), bad);
+  require(!bore.IsNull() && hollow.IsNull() == !tube, bad);
   const auto outer = BRepAdaptor_Surface(shaft).Cylinder(),
              inner = BRepAdaptor_Surface(bore).Cylinder();
   const double R = outer.Radius(), r = inner.Radius();
@@ -34,23 +64,38 @@ DrilledShaftProof verify_drilled_shaft(const TopoDS_Shape &shape, double deflect
   const double offset = v.Dot(gp_Vec(y));
   const auto middle =
       outer.Location().Translated(gp_Vec(x) * v.Dot(gp_Vec(x)) + gp_Vec(y) * offset);
-  require(R > 1.5 * (std::abs(offset) + r), bad);
+  // The certificate bounds the actual gap between both branches; this ratio
+  // only delimits the published domain.
+  const double ratio = tube ? 1.25 : 1.5;
+  double Ri = 0.;
+  if (tube) {
+    const auto wall = BRepAdaptor_Surface(hollow).Cylinder();
+    Ri = wall.Radius();
+    require(gp_Lin(outer.Axis()).Distance(wall.Location()) < tol && R - Ri > 0.1 - tol, bad);
+  }
+  require((tube ? Ri : R) > ratio * (std::abs(offset) + r), bad);
   std::vector<double> levels;
   for (const auto &f : caps) {
     const auto p = BRepAdaptor_Surface(f).Plane();
     require(x.IsParallel(p.Axis().Direction(), 1.e-9), bad);
-    TopExp_Explorer e(f, TopAbs_EDGE);
-    require(e.More(), bad);
-    const auto edge = TopoDS::Edge(e.Current());
-    const BRepAdaptor_Curve c(edge);
-    e.Next();
-    require(!e.More() && c.GetType() == GeomAbs_Circle && BRep_Tool::IsClosed(edge), bad);
-    const auto ring = c.Circle();
-    require(std::abs(ring.Radius() - R) < tol && ring.Axis().Direction().IsParallel(x, 1.e-9) &&
-                gp_Lin(outer.Axis()).Distance(ring.Location()) < tol &&
-                p.Distance(ring.Location()) < tol,
-            bad);
-    levels.push_back(gp_Vec(middle, ring.Location()).Dot(gp_Vec(x)));
+    int outside = 0, inside = 0;
+    double level = 0.;
+    for (TopExp_Explorer e(f, TopAbs_EDGE); e.More(); e.Next()) {
+      const auto edge = TopoDS::Edge(e.Current());
+      const BRepAdaptor_Curve c(edge);
+      require(c.GetType() == GeomAbs_Circle && BRep_Tool::IsClosed(edge), bad);
+      const auto ring = c.Circle();
+      const bool large = std::abs(ring.Radius() - R) < tol;
+      require((large || (tube && std::abs(ring.Radius() - Ri) < tol)) &&
+                  ring.Axis().Direction().IsParallel(x, 1.e-9) &&
+                  gp_Lin(outer.Axis()).Distance(ring.Location()) < tol &&
+                  p.Distance(ring.Location()) < tol,
+              bad);
+      ++(large ? outside : inside);
+      level = gp_Vec(middle, ring.Location()).Dot(gp_Vec(x));
+    }
+    require(outside == 1 && inside == int(tube), bad);
+    levels.push_back(level);
   }
   std::sort(levels.begin(), levels.end());
   const double height = levels[1] - levels[0];
@@ -66,8 +111,9 @@ DrilledShaftProof verify_drilled_shaft(const TopoDS_Shape &shape, double deflect
   LocalFrame frame(cp, ax, az);
   remaining -= framing.work;
   DrilledShaftProof result{};
-  std::vector<CycleArc> links;
-  std::vector<cross_drill_lab::Certificate> certs;
+  // Mouths on the outer wall, then on the coaxial hole.
+  std::array<std::vector<CycleArc>, 2> links;
+  std::array<std::vector<cross_drill_lab::Certificate>, 2> certs;
   TopTools_IndexedMapOfShape vertices;
   TopTools_IndexedDataMapOfShapeListOfShape incidence;
   TopExp::MapShapesAndUniqueAncestors(shape, TopAbs_EDGE, TopAbs_FACE, incidence);
@@ -85,52 +131,95 @@ DrilledShaftProof verify_drilled_shaft(const TopoDS_Shape &shape, double deflect
                 occurrence(edge, a).Orientation() != occurrence(edge, b).Orientation(),
             bad);
     if (a.IsSame(caps[0]) || a.IsSame(caps[1]) || b.IsSame(caps[0]) || b.IsSame(caps[1])) {
-      require((a.IsSame(shaft) || b.IsSame(shaft)) && c.GetType() == GeomAbs_Circle, bad);
+      const auto &side = a.IsSame(caps[0]) || a.IsSame(caps[1]) ? b : a;
+      require((side.IsSame(shaft) || (tube && side.IsSame(hollow))) &&
+                  c.GetType() == GeomAbs_Circle,
+              bad);
       continue;
     }
-    require((a.IsSame(shaft) && b.IsSame(bore)) || (a.IsSame(bore) && b.IsSame(shaft)), bad);
+    require(a.IsSame(bore) != b.IsSame(bore), bad);
+    const auto &wall = a.IsSame(bore) ? b : a;
+    const bool inside = tube && wall.IsSame(hollow);
+    require(inside || wall.IsSame(shaft), bad);
     cross_drill_lab::Budget budget;
     budget.tolerance_mm = tol;
     budget.max_work = remaining;
     budget.max_leaves = leaves;
     budget.mesh_deflection_mm = deflection;
-    auto cert = cross_drill_lab::certifyEdge(edge, bore, shaft, r, R, budget, &frame, offset, true);
+    auto cert = cross_drill_lab::certifyEdge(edge, bore, wall, r, inside ? Ri : R, budget, &frame,
+                                             offset, true, ratio);
     if (!cert.ok)
       throw std::runtime_error("Arbre percé, certificat d’intersection : " + cert.reason);
     remaining -= cert.work;
     leaves -= cert.leaves;
     const auto use = occurrence(edge, bore);
     const bool forward = use.Orientation() == TopAbs_FORWARD;
-    require(cert.phase_direction * (forward ? 1 : -1) == cert.sign, bad);
+    // The bore runs from the inner mouth to the outer one, so the two
+    // contours of a tube turn in opposite directions around its axis.
+    require(cert.phase_direction * (forward ? 1 : -1) == (inside ? -cert.sign : cert.sign), bad);
     TopoDS_Vertex from, to;
     TopExp::Vertices(use, from, to, true);
-    links.push_back({vertices.Add(from), vertices.Add(to), cert.sign, forward});
+    links[inside].push_back({vertices.Add(from), vertices.Add(to), cert.sign, forward});
     result.mesh_edges.push_back({edge, cert.mesh_segments});
-    certs.push_back(std::move(cert));
+    certs[inside].push_back(std::move(cert));
   }
-  for (int sign : {-1, 1}) {
-    const auto coverage = budgetedBranch(certs, links, sign, tol, remaining, r, R, offset, 0.);
+  const auto covered = [&](int wall, int sign) {
+    const auto coverage = budgetedBranch(certs[wall], links[wall], sign, tol, remaining, r,
+                                         wall ? Ri : R, offset, 0.);
     if (!coverage.ok)
       throw std::runtime_error("Arbre percé, couverture cyclique : " + coverage.reason);
+  };
+  // Side of the pierced wall along the bore axis; a shaft is open on both.
+  int side = 1;
+  if (tube) {
+    require(!links[0].empty() && !links[1].empty(), bad);
+    side = links[0].front().branch;
+    for (const auto &group : links)
+      for (const auto &link : group)
+        require(link.branch == side, bad);
+    covered(0, side);
+    covered(1, side);
+  } else {
+    covered(0, -1);
+    covered(0, 1);
   }
   BRepClass3d_SolidClassifier classifier(shape);
-  classifier.Perform(middle, tol);
-  require(classifier.State() == TopAbs_OUT, bad);
-  classifier.Perform(middle.Translated(gp_Vec(x) * (levels[1] + r) * 0.5), tol);
-  require(classifier.State() == TopAbs_IN, bad);
+  const auto probe = [&](const gp_Pnt &p, TopAbs_State state) {
+    classifier.Perform(p, tol);
+    require(classifier.State() == state, bad);
+  };
+  probe(middle, TopAbs_OUT);
+  if (tube) {
+    // Void across the pierced wall, material in the opposite one.
+    const gp_Vec through = gp_Vec(z) * (side * (R + Ri) * 0.5);
+    probe(middle.Translated(through), TopAbs_OUT);
+    probe(middle.Translated(-through - gp_Vec(y) * offset), TopAbs_IN);
+  } else {
+    probe(middle.Translated(gp_Vec(x) * (levels[1] + r) * 0.5), TopAbs_IN);
+  }
   Counter volume_work{0, remaining};
   Scope volume_scope(volume_work);
-  const auto volume = cross_drill_lab::shaft_volume(height, R, r, offset);
+  auto volume = cross_drill_lab::shaft_volume(height, R, r, offset);
+  if (tube) {
+    // Half of each through bore is removed: the mean of the bored and the
+    // plain cylinder on both radii.
+    const auto pierced = [&](double radius) {
+      return (cross_drill_lab::shaft_volume(height, radius, r, offset) +
+              pi() * square(I(radius)) * I(height)) / I(2.);
+    };
+    volume = pierced(R) - pierced(Ri);
+  }
   const gp_Pnt start = middle.Translated(gp_Vec(x) * levels[0] - gp_Vec(y) * offset);
   auto &d = result.domain;
   store(d.origin, start.XYZ());
   store(d.shaft, x.XYZ());
-  store(d.bore, z.XYZ());
+  store(d.bore, z.XYZ() * side);
   d.radius = R;
   d.bore_radius = r;
   d.height = height;
   d.level = -levels[0];
-  d.offset = -offset;
+  d.offset = -side * offset;
+  d.inner_radius = Ri;
   result.volume_low = volume.lo;
   result.volume_high = volume.hi;
   return result;
@@ -143,6 +232,9 @@ bool same_shaft_geometry(const DrilledShaftData &a, const DrilledShaftData &b) {
   constexpr double tol = 1.e-7;
   if (std::abs(a.height - b.height) > tol || std::abs(a.radius - b.radius) > tol ||
       std::abs(a.bore_radius - b.bore_radius) > tol ||
+      std::abs(a.inner_radius - b.inner_radius) > tol ||
+      // A through bore has no sense, but a tube is pierced on one side.
+      (a.inner_radius > 0. && dir(a.bore).Dot(dir(b.bore)) <= 0.) ||
       !dir(a.shaft).IsParallel(dir(b.shaft), 1.e-9) || !dir(a.bore).IsParallel(dir(b.bore), 1.e-9))
     return false;
   const auto caps = [](const DrilledShaftData &d) {

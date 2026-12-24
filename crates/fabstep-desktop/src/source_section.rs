@@ -24,6 +24,7 @@ fn same_options(a: &Options, b: &Options) -> bool {
     a.input_unit == b.input_unit
         && a.reconstruction == b.reconstruction
         && a.auto_tune == b.auto_tune
+        && a.align_source == b.align_source
         && a.weld_tolerance_mm.to_bits() == b.weld_tolerance_mm.to_bits()
         && a.plane_tolerance_mm.to_bits() == b.plane_tolerance_mm.to_bits()
         && a.cylinder_fit_tolerance_mm.to_bits() == b.cylinder_fit_tolerance_mm.to_bits()
@@ -297,6 +298,10 @@ mod tests {
         for changed in [
             Options {
                 auto_tune: !base.auto_tune,
+                ..base.clone()
+            },
+            Options {
+                align_source: !base.align_source,
                 ..base.clone()
             },
             Options {

@@ -9,12 +9,18 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::f64::consts::{PI, TAU};
 pub(crate) mod chain;
 mod normal_bands;
+mod resolved;
 mod short;
 
 type P2 = [f64; 2];
 type Edge = (usize, usize);
 const NATIVE_TOL: f64 = 1e-7;
 const MIN_POINTS: usize = 8;
+/// An opening of at least 10° separates an open arc from a complete circle
+/// missing one sample. Entirely cocircular contours are excluded beforehand.
+const MAX_SWEEP: f64 = 350. * PI / 180.;
+/// Largest angular step of the optional arcs below `MIN_POINTS`.
+const MAX_STEP: f64 = 15. * PI / 180. + 1e-6;
 fn edge(a: usize, b: usize) -> Edge {
     (a.min(b), a.max(b))
 }
@@ -58,6 +64,7 @@ struct Fit {
     sweep: f64,
     radial: f64,
     chord: f64,
+    step: f64,
 }
 struct Candidate {
     plane: usize,
@@ -217,6 +224,8 @@ struct Proven {
 #[derive(Default)]
 pub(crate) struct Residual {
     pub rejected: usize,
+    /// Walls admitted by the optional short-arc pass.
+    pub resolved: usize,
     pub radial: f64,
     pub chord: f64,
     pub wall: f64,
@@ -266,6 +275,7 @@ fn constrained_circle(points: &[P2], tolerance: f64) -> Option<Fit> {
         radial,
         sweep: 0.,
         chord: 0.,
+        step: 0.,
     })
 }
 
@@ -297,6 +307,7 @@ fn fit(points: &[P2], tolerance: f64) -> Option<Fit> {
         sweep: sweep.get(),
         radial: f.radial,
         chord: 2. * f.radius * (maximum / 4.).sin().powi(2),
+        step: maximum,
     })
 }
 fn closed_circle(points: &[P2], tol: f64) -> Option<bool> {
@@ -383,7 +394,7 @@ fn candidates_with_maximality(
                     let Some(f) = fit(&chain, o.cylinder_fit_tolerance_mm) else {
                         break;
                     };
-                    if f.sweep.abs() > 330_f64.to_radians() {
+                    if f.sweep.abs() > MAX_SWEEP {
                         break;
                     }
                     if f.sweep.abs() >= 30_f64.to_radians() {
@@ -546,7 +557,7 @@ fn merge_candidates(
         let Some(f) = fit(&points, o.cylinder_fit_tolerance_mm) else {
             continue;
         };
-        if !(30_f64.to_radians()..=330_f64.to_radians()).contains(&f.sweep.abs()) {
+        if !(30_f64.to_radians()..=MAX_SWEEP).contains(&f.sweep.abs()) {
             continue;
         }
         candidates[seed].chain = chain;
@@ -627,7 +638,7 @@ pub(crate) fn augment(
     work: &mut Work,
     adjacency: &[Vec<usize>],
 ) -> Result<Residual, FabError> {
-    augment_policy(a, model, owners, o, work, adjacency, false)
+    augment_policy(a, model, owners, o, work, adjacency, Policy::Explicit)
 }
 pub(crate) fn augment_auto(
     a: &Analysis,
@@ -637,8 +648,38 @@ pub(crate) fn augment_auto(
     work: &mut Work,
     adjacency: &[Vec<usize>],
 ) -> Result<Residual, FabError> {
-    augment_policy(a, model, owners, o, work, adjacency, true)
+    // Optional short arcs use their own work budget. If joining them to the
+    // proven walls fails, the ordinary automatic result is rebuilt unchanged.
+    let mut extended = (model.clone(), owners.to_vec());
+    let residual = augment_policy(
+        a,
+        &mut extended.0,
+        &mut extended.1,
+        o,
+        &mut Work::default(),
+        adjacency,
+        Policy::Resolved,
+    );
+    if let Ok(residual) = residual {
+        if residual.resolved > 0 {
+            *model = extended.0;
+            owners.clone_from_slice(&extended.1);
+            return Ok(residual);
+        }
+    }
+    augment_policy(a, model, owners, o, work, adjacency, Policy::Automatic)
 }
+
+#[derive(Clone, Copy, PartialEq)]
+enum Policy {
+    /// Every candidate must be proven.
+    Explicit,
+    /// Unproven candidates stay faceted.
+    Automatic,
+    /// Automatic, followed by the optional finely stepped short arcs.
+    Resolved,
+}
+
 fn augment_policy(
     a: &Analysis,
     model: &mut MixedModel,
@@ -646,15 +687,16 @@ fn augment_policy(
     o: &Options,
     work: &mut Work,
     adjacency: &[Vec<usize>],
-    automatic: bool,
+    policy: Policy,
 ) -> Result<Residual, FabError> {
+    let automatic = policy != Policy::Explicit;
     let mut candidates = candidates(model, o, work)?;
     let normal_ends = if candidates.is_empty() && automatic {
         normal_bands::ends(model, a.mesh.triangles.len(), work)
     } else {
         None
     };
-    if candidates.is_empty() && normal_ends.is_none() {
+    if candidates.is_empty() && normal_ends.is_none() && policy != Policy::Resolved {
         return Ok(Residual::default());
     }
     let mut edges: BTreeMap<Edge, Vec<usize>> = BTreeMap::new();
@@ -669,7 +711,7 @@ fn augment_policy(
     }
     if let Some(ends) = normal_ends {
         candidates = normal_bands::nominate(ends, &a.mesh, model, owners, &edges, o);
-        if candidates.is_empty() {
+        if candidates.is_empty() && policy != Policy::Resolved {
             return Ok(Residual::default());
         }
     }
@@ -743,6 +785,37 @@ fn augment_policy(
     } else if short_matches.iter().any(|&count| count != 1) {
         return Err(unproven());
     }
+    let mut resolved = 0;
+    if policy == Policy::Resolved && normal_ends.is_none() {
+        let first = candidates.len();
+        let axes = resolved::axes(model, &patches);
+        candidates.extend(resolved::candidates(model, &candidates, &axes, o, work)?);
+        let mut matches = vec![0_usize; candidates.len() - first];
+        let mut found = Vec::new();
+        for i in first..candidates.len() {
+            for j in i + 1..candidates.len() {
+                work.spend(1)?;
+                if let Some(p) = prove(
+                    a,
+                    owners,
+                    &candidates,
+                    [i, j],
+                    adjacency,
+                    &edges,
+                    &vertex_triangles,
+                    o,
+                    work,
+                )? {
+                    matches[i - first] += 1;
+                    matches[j - first] += 1;
+                    found.push(p);
+                }
+            }
+        }
+        found.retain(|p| p.pair.iter().all(|&i| matches[i - first] == 1));
+        resolved = found.len();
+        patches.extend(found);
+    }
     let shared_rails = shared_rails(&patches, &edges, a.mesh.triangles.len(), work)?;
     let mut replacements: BTreeMap<usize, Vec<Replacement>> = BTreeMap::new();
     let mut deleted = BTreeSet::new();
@@ -756,6 +829,7 @@ fn augment_policy(
         radial: 0.,
         chord: 0.,
         wall: 0.,
+        resolved,
     };
     for patch in patches {
         let index = model.partial_cylinders.len();
@@ -1922,11 +1996,12 @@ mod tests {
                 sweep: 0.75,
                 radial: 1e-9,
                 chord: 0.03125,
+                step: 0.125,
             },
         }
     }
 
-    fn fit_bits(fit: &Fit) -> [u64; 6] {
+    fn fit_bits(fit: &Fit) -> [u64; 7] {
         [
             fit.center[0],
             fit.center[1],
@@ -1934,6 +2009,7 @@ mod tests {
             fit.sweep,
             fit.radial,
             fit.chord,
+            fit.step,
         ]
         .map(f64::to_bits)
     }

@@ -412,8 +412,7 @@ fn analyze_prepared_with_provenance(
     let model = segmentation.model;
     let approximate_faces = segmentation.approximate_faces;
     if approximate_faces > 0 {
-        diagnostics.push(Diagnostic { code: "planar.approximate".into(), severity: Severity::Warning,
-            message: "Des faces ont un résidu de planéité non nul. Sommets conservés ; validation CAO nécessaire.".into(), count: approximate_faces });
+        diagnostics.push(planar_residual(approximate_faces));
     }
     let report = Report {
         input_triangles,
@@ -432,6 +431,42 @@ fn analyze_prepared_with_provenance(
         },
         segmentation.triangle_regions,
     ))
+}
+
+/// Planar regions of an adjusted copy sharing the source triangles, vertex
+/// indices and adjacency. Source volume and dimensions stay the reference.
+pub(crate) fn analyze_adjusted(
+    source: &Analysis,
+    mesh: Mesh,
+    adjacency: &[Vec<usize>],
+    options: &Options,
+) -> Result<Analysis, FabError> {
+    let segmentation =
+        crate::planar::build_with_provenance(&mesh, adjacency, options.plane_tolerance_mm)?;
+    let mut report = source.report.clone();
+    report.planar_faces = segmentation.model.faces.len();
+    report
+        .diagnostics
+        .retain(|d| !d.code.starts_with("planar."));
+    if segmentation.approximate_faces > 0 {
+        report
+            .diagnostics
+            .push(planar_residual(segmentation.approximate_faces));
+    }
+    Ok(Analysis {
+        mesh,
+        model: segmentation.model,
+        report,
+    })
+}
+
+fn planar_residual(count: usize) -> Diagnostic {
+    Diagnostic {
+        code: "planar.approximate".into(),
+        severity: Severity::Warning,
+        message: "Des faces ont un résidu de planéité non nul. Sommets conservés ; validation CAO nécessaire.".into(),
+        count,
+    }
 }
 
 fn prepare_raw(

@@ -22,7 +22,25 @@
     "timeout_s": 120,
     "probe_sha256": "9e9ee6738905bc15a78a69ae85c94541af5bd1c716b89501bd375193efe65359",
     "project_geometry_revision": "4c4ed0f",
-    "cpu": "Apple M4"
+    "cpu": "Apple M4",
+    "updates": [
+      {
+        "parts": [
+          "pin-coarse",
+          "pin-fine",
+          "retaining-ring-coarse",
+          "retaining-ring-fine",
+          "pulley-coarse",
+          "pulley-fine"
+        ],
+        "roadmap": [
+          "R-135",
+          "R-136"
+        ],
+        "date": "2026-12-25",
+        "probe_sha256": "c3eaa3c5c7590797eefb9e69e71bcdb32ce7c218ecf22d1d16f8bf00e0b22887"
+      }
+    ]
   },
   "parts": {
     "flange-coarse": {
@@ -555,44 +573,44 @@
       "split": "development",
       "resources": [
         {
-          "seconds": 1.0762433330528438,
-          "rss_bytes": 67125248
+          "seconds": 1.0770400409819558,
+          "rss_bytes": 53510144
         },
         {
-          "seconds": 1.0028084591031075,
-          "rss_bytes": 73646080
+          "seconds": 1.1551809160155244,
+          "rss_bytes": 53624832
         }
       ],
       "status": "converted",
       "cad": {
         "bounds_mm": [
           [
-            -3.0,
-            -2.995600223541336,
-            -3.5712451152285607e-13
+            -3.000000031727052,
+            -3.000000070410263,
+            -1.50511618432217e-07
           ],
           [
-            3.0,
-            2.99560022354175,
-            4.00000000000036
+            3.0000001950884365,
+            3.000000109641362,
+            4.000000150511618
           ]
         ],
         "conical_faces": 0,
-        "cylindrical_faces": 0,
-        "faces": 246,
+        "cylindrical_faces": 3,
+        "faces": 5,
         "kernel": "Open CASCADE 7.9.3",
-        "planar_faces": 246,
+        "planar_faces": 2,
         "revolution_faces": 0,
         "solids": 1,
         "spherical_faces": 0,
         "toroidal_faces": 0,
-        "volume_mm3": 54.97563740111713
+        "volume_mm3": 55.3678950469413
       },
       "fidelity": {
-        "result_samples": 2488,
-        "result_to_source_mm": 6.629885643206105e-13,
+        "result_samples": 4052,
+        "result_to_source_mm": 0.02943284712957714,
         "source_samples": 1798,
-        "source_to_result_mm": 6.180056466575934e-13,
+        "source_to_result_mm": 0.029170714975949197,
         "tessellation_deflection_mm": 0.005000000000000001
       },
       "settings": {
@@ -606,7 +624,7 @@
       "collars": 0,
       "source_area_mm2_by_reference_and_prediction": {
         "cylinder": {
-          "plane": 121.0626917243824
+          "cylinder": 121.06269172438239
         },
         "plane": {
           "plane": 31.17071330301745
@@ -614,14 +632,14 @@
       },
       "families": {
         "cylinder": {
-          "coverage": 0.0,
-          "missed_mm2": 121.0626917243824,
+          "coverage": 1.0,
+          "missed_mm2": 0.0,
           "false_positive_mm2": 0
         },
         "plane": {
           "coverage": 1.0,
           "missed_mm2": 0.0,
-          "false_positive_mm2": 121.0626917243824
+          "false_positive_mm2": 0
         }
       }
     },
@@ -631,44 +649,44 @@
       "split": "development",
       "resources": [
         {
-          "seconds": 1.4421594170853496,
-          "rss_bytes": 92291072
+          "seconds": 1.5124476670171134,
+          "rss_bytes": 59441152
         },
         {
-          "seconds": 1.4022191250696778,
-          "rss_bytes": 97353728
+          "seconds": 1.8139907500008121,
+          "rss_bytes": 61325312
         }
       ],
       "status": "converted",
       "cad": {
         "bounds_mm": [
           [
-            -3.0000000000004876,
-            -2.9916114807130363,
-            -2.518409334370102e-13
+            -3.0000001030780004,
+            -3.000000013977562,
+            -1.4870879408144791e-07
           ],
           [
-            3.0,
-            2.9916114807130363,
-            4.000000000000204
+            3.00000012568447,
+            3.0000002530621273,
+            4.000000148708795
           ]
         ],
         "conical_faces": 0,
-        "cylindrical_faces": 0,
-        "faces": 362,
+        "cylindrical_faces": 3,
+        "faces": 5,
         "kernel": "Open CASCADE 7.9.3",
-        "planar_faces": 362,
+        "planar_faces": 2,
         "revolution_faces": 0,
         "solids": 1,
         "spherical_faces": 0,
         "toroidal_faces": 0,
-        "volume_mm3": 55.14420235359302
+        "volume_mm3": 55.36789660744448
       },
       "fidelity": {
-        "result_samples": 3660,
-        "result_to_source_mm": 6.345980962217022e-13,
+        "result_samples": 4052,
+        "result_to_source_mm": 0.018846137223763326,
         "source_samples": 2644,
-        "source_to_result_mm": 7.120342129173049e-13,
+        "source_to_result_mm": 0.018451574712029118,
         "tessellation_deflection_mm": 0.005000000000000001
       },
       "settings": {
@@ -682,7 +700,7 @@
       "collars": 0,
       "source_area_mm2_by_reference_and_prediction": {
         "cylinder": {
-          "plane": 121.14430927921491
+          "cylinder": 121.14430927921488
         },
         "plane": {
           "plane": 31.29887625183953
@@ -690,14 +708,14 @@
       },
       "families": {
         "cylinder": {
-          "coverage": 0.0,
-          "missed_mm2": 121.14430927921491,
+          "coverage": 1.0,
+          "missed_mm2": 0.0,
           "false_positive_mm2": 0
         },
         "plane": {
           "coverage": 1.0,
           "missed_mm2": 0.0,
-          "false_positive_mm2": 121.14430927921491
+          "false_positive_mm2": 0
         }
       }
     },
@@ -859,44 +877,44 @@
       "split": "development",
       "resources": [
         {
-          "seconds": 1.2965783751569688,
-          "rss_bytes": 82968576
+          "seconds": 0.5309497500420548,
+          "rss_bytes": 57114624
         },
         {
-          "seconds": 1.3399103344418108,
-          "rss_bytes": 89767936
+          "seconds": 0.5571491250302643,
+          "rss_bytes": 56901632
         }
       ],
       "status": "converted",
       "cad": {
         "bounds_mm": [
           [
-            -6.164866924286,
-            -0.07372853159904315,
-            -7.969235897064
+            -6.166953273865851,
+            -0.07388185274040156,
+            -7.969235790022
           ],
           [
-            6.132779121399,
-            1.0725386142733158,
-            6.579755306244
+            6.142317189440481,
+            1.072729369446559,
+            6.580432280081805
           ]
         ],
         "conical_faces": 0,
-        "cylindrical_faces": 0,
-        "faces": 284,
+        "cylindrical_faces": 8,
+        "faces": 14,
         "kernel": "Open CASCADE 7.9.3",
-        "planar_faces": 284,
+        "planar_faces": 6,
         "revolution_faces": 0,
         "solids": 1,
         "spherical_faces": 0,
         "toroidal_faces": 0,
-        "volume_mm3": 61.27561820736854
+        "volume_mm3": 61.509407984490714
       },
       "fidelity": {
-        "result_samples": 3164,
-        "result_to_source_mm": 2.4425121647464465e-08,
+        "result_samples": 5880,
+        "result_to_source_mm": 0.03667517279438626,
         "source_samples": 2338,
-        "source_to_result_mm": 2.4425119815596474e-08,
+        "source_to_result_mm": 0.03644839317376938,
         "tessellation_deflection_mm": 0.005000000000000001
       },
       "settings": {
@@ -909,23 +927,23 @@
       "provenance": "exact",
       "collars": 0,
       "source_area_mm2_by_reference_and_prediction": {
+        "cylinder": {
+          "cylinder": 74.90794427971
+        },
         "plane": {
           "plane": 132.9576240271636
-        },
-        "cylinder": {
-          "plane": 74.90794427971002
         }
       },
       "families": {
         "cylinder": {
-          "coverage": 0.0,
-          "missed_mm2": 74.90794427971002,
+          "coverage": 1.0,
+          "missed_mm2": 0.0,
           "false_positive_mm2": 0
         },
         "plane": {
           "coverage": 1.0,
           "missed_mm2": 0.0,
-          "false_positive_mm2": 74.90794427971002
+          "false_positive_mm2": 0
         }
       }
     },
@@ -935,44 +953,44 @@
       "split": "development",
       "resources": [
         {
-          "seconds": 1.9913474996574223,
-          "rss_bytes": 100696064
+          "seconds": 0.7422177499975078,
+          "rss_bytes": 68222976
         },
         {
-          "seconds": 1.7103281249292195,
-          "rss_bytes": 102367232
+          "seconds": 0.7086676249746233,
+          "rss_bytes": 66224128
         }
       ],
       "status": "converted",
       "cad": {
         "bounds_mm": [
           [
-            -6.164866924286353,
-            -0.07372853159904225,
-            -7.969235897064272
+            -6.16695337776965,
+            -0.07388185555007859,
+            -7.969235803472417
           ],
           [
-            6.132779121399,
-            1.0727293491360506,
-            6.570087909698488
+            6.142317108057705,
+            1.0727293677380711,
+            6.580432305019627
           ]
         ],
         "conical_faces": 0,
-        "cylindrical_faces": 0,
-        "faces": 407,
+        "cylindrical_faces": 8,
+        "faces": 14,
         "kernel": "Open CASCADE 7.9.3",
-        "planar_faces": 407,
+        "planar_faces": 6,
         "revolution_faces": 0,
         "solids": 1,
         "spherical_faces": 0,
         "toroidal_faces": 0,
-        "volume_mm3": 61.389616087976606
+        "volume_mm3": 61.50940898197153
       },
       "fidelity": {
-        "result_samples": 4490,
-        "result_to_source_mm": 2.481482631010168e-08,
+        "result_samples": 5880,
+        "result_to_source_mm": 0.016309400794057682,
         "source_samples": 3310,
-        "source_to_result_mm": 2.481482679408953e-08,
+        "source_to_result_mm": 0.0161587374774272,
         "tessellation_deflection_mm": 0.005000000000000001
       },
       "settings": {
@@ -985,23 +1003,23 @@
       "provenance": "exact",
       "collars": 0,
       "source_area_mm2_by_reference_and_prediction": {
-        "plane": {
-          "plane": 133.18562031053384
-        },
         "cylinder": {
-          "plane": 74.98269225433795
+          "cylinder": 74.98269225433808
+        },
+        "plane": {
+          "plane": 133.18562031053386
         }
       },
       "families": {
         "cylinder": {
-          "coverage": 0.0,
-          "missed_mm2": 74.98269225433795,
+          "coverage": 1.0,
+          "missed_mm2": 0.0,
           "false_positive_mm2": 0
         },
         "plane": {
           "coverage": 1.0,
           "missed_mm2": 0.0,
-          "false_positive_mm2": 74.98269225433795
+          "false_positive_mm2": 0
         }
       }
     },
@@ -1315,12 +1333,12 @@
       "split": "holdout",
       "resources": [
         {
-          "seconds": 3.902062375098467,
-          "rss_bytes": 114409472
+          "seconds": 3.294451499998104,
+          "rss_bytes": 144556032
         },
         {
-          "seconds": 3.702326000202447,
-          "rss_bytes": 129105920
+          "seconds": 3.0858155000023544,
+          "rss_bytes": 155631616
         }
       ],
       "status": "converted",
@@ -1338,18 +1356,18 @@
           ]
         ],
         "conical_faces": 2,
-        "cylindrical_faces": 23,
-        "faces": 89,
+        "cylindrical_faces": 43,
+        "faces": 49,
         "kernel": "Open CASCADE 7.9.3",
-        "planar_faces": 64,
+        "planar_faces": 4,
         "revolution_faces": 0,
         "solids": 1,
         "spherical_faces": 0,
         "toroidal_faces": 0,
-        "volume_mm3": 1164.6194968295476
+        "volume_mm3": 1164.7749072032989
       },
       "fidelity": {
-        "result_samples": 17990,
+        "result_samples": 17910,
         "result_to_source_mm": 0.03838397862301407,
         "source_samples": 8460,
         "source_to_result_mm": 0.038100780281400314,
@@ -1366,8 +1384,7 @@
       "collars": 0,
       "source_area_mm2_by_reference_and_prediction": {
         "cylinder": {
-          "cylinder": 475.35606677110627,
-          "plane": 137.46717801947773
+          "cylinder": 612.8232447905835
         },
         "cone": {
           "cone": 31.72094329428539
@@ -1383,14 +1400,14 @@
           "false_positive_mm2": 0
         },
         "cylinder": {
-          "coverage": 0.7756821739579192,
-          "missed_mm2": 137.46717801947773,
+          "coverage": 1.0,
+          "missed_mm2": 0.0,
           "false_positive_mm2": 0
         },
         "plane": {
           "coverage": 1.0,
           "missed_mm2": 0.0,
-          "false_positive_mm2": 137.46717801947773
+          "false_positive_mm2": 0
         }
       }
     },
@@ -1400,12 +1417,12 @@
       "split": "holdout",
       "resources": [
         {
-          "seconds": 4.818225417286158,
-          "rss_bytes": 162971648
+          "seconds": 4.055201458977535,
+          "rss_bytes": 194543616
         },
         {
-          "seconds": 4.791945083066821,
-          "rss_bytes": 187760640
+          "seconds": 3.5495170829817653,
+          "rss_bytes": 196198400
         }
       ],
       "status": "converted",
@@ -1423,18 +1440,18 @@
           ]
         ],
         "conical_faces": 2,
-        "cylindrical_faces": 23,
-        "faces": 89,
+        "cylindrical_faces": 43,
+        "faces": 49,
         "kernel": "Open CASCADE 7.9.3",
-        "planar_faces": 64,
+        "planar_faces": 4,
         "revolution_faces": 0,
         "solids": 1,
         "spherical_faces": 0,
         "toroidal_faces": 0,
-        "volume_mm3": 1164.619492562183
+        "volume_mm3": 1164.774902935935
       },
       "fidelity": {
-        "result_samples": 17990,
+        "result_samples": 17910,
         "result_to_source_mm": 0.017069823879355184,
         "source_samples": 12132,
         "source_to_result_mm": 0.01706513283758006,
@@ -1451,8 +1468,7 @@
       "collars": 0,
       "source_area_mm2_by_reference_and_prediction": {
         "cylinder": {
-          "cylinder": 475.85124204139,
-          "plane": 137.46717801947773
+          "cylinder": 613.3184200608686
         },
         "cone": {
           "cone": 31.633868295595192
@@ -1468,14 +1484,14 @@
           "false_positive_mm2": 0
         },
         "cylinder": {
-          "coverage": 0.7758632815791916,
-          "missed_mm2": 137.46717801947779,
+          "coverage": 1.0,
+          "missed_mm2": 0.0,
           "false_positive_mm2": 0
         },
         "plane": {
           "coverage": 1.0,
           "missed_mm2": 0.0,
-          "false_positive_mm2": 137.46717801947773
+          "false_positive_mm2": 0
         }
       }
     },

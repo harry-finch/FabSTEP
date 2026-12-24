@@ -3,10 +3,13 @@
 //! required. Neither CAD labels nor nominal fixture dimensions enter the fit.
 use crate::math::{cross, dot, norm, scale, sub, Sum, V};
 use crate::recognition::Work;
+use crate::residual_supports::System;
 use crate::rounded::Rim;
 use crate::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::{PI, TAU};
+
+pub(crate) mod tube;
 
 const MAX_TRIANGLES: usize = 4096;
 const NATIVE: f64 = 5e-7;
@@ -36,10 +39,49 @@ pub struct DrilledShaft {
     pub bore_offset_mm: f64,
     pub bore_height_mm: f64,
     /// Bottom, top, positive and negative bore mouths, oriented on the shaft.
+    /// On a tube the bore stops in the central hole: the last cycle is its
+    /// positive mouth on the inner wall, oriented on that wall.
     pub cycles: [Vec<usize>; 4],
     pub witness_tolerance_mm: f64,
+    /// Coaxial through hole. The transverse bore then pierces one wall only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tube: Option<TubeBore>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TubeBore {
+    pub radius_mm: f64,
+    /// Bottom and top edges, oriented on the inner wall.
+    pub rims: [Vec<usize>; 2],
+}
+
+/// Distance kept between the two branches of a bore, relative to its reach.
+/// The native certificate bounds the actual separation in both cases.
+const SHAFT_SEPARATION: f64 = 1.5;
+const TUBE_SEPARATION: f64 = 1.25;
+
 impl DrilledShaft {
+    /// Radius limiting the bore, and its required ratio to the bore reach.
+    fn separation(&self) -> (f64, f64) {
+        self.tube
+            .as_ref()
+            .map_or((self.radius_mm, SHAFT_SEPARATION), |t| {
+                (t.radius_mm, TUBE_SEPARATION)
+            })
+    }
+
+    /// Volume of a through bore of this section in a solid shaft.
+    fn removed_mm3(&self, big: f64) -> f64 {
+        let (r, off) = (self.bore_radius_mm, self.bore_offset_mm);
+        let mut sum = Sum::default();
+        for i in 0..256 {
+            let t = -PI / 2. + PI * (i as f64 + 0.5) / 256.;
+            let y = off + r * t.sin();
+            sum.add(t.cos().powi(2) * ((big - y) * (big + y)).sqrt());
+        }
+        4. * r * r * PI / 256. * sum.get()
+    }
+
     fn local(&self, p: V) -> V {
         let d = sub(p, self.origin);
         [
@@ -52,17 +94,19 @@ impl DrilledShaft {
     pub(crate) fn volume_mm3(&self) -> f64 {
         // At y=offset+r*sin(t), removed area is the product of two chord
         // lengths. Reflection about the endpoints makes this a periodic
-        // midpoint rule. With (|off|+r)/R < 2/3, the integrand remains analytic
+        // midpoint rule. With (|off|+r)/R <= 4/5, the integrand remains analytic
         // for |Im(t)| < 0.5; the native verifier also encloses the volume by
         // a separate outward-rounded series on the transferred geometry.
-        let (r, big, off) = (self.bore_radius_mm, self.radius_mm, self.bore_offset_mm);
-        let mut sum = Sum::default();
-        for i in 0..256 {
-            let t = -PI / 2. + PI * (i as f64 + 0.5) / 256.;
-            let y = off + r * t.sin();
-            sum.add(t.cos().powi(2) * ((big - y) * (big + y)).sqrt());
+        let big = self.radius_mm;
+        match &self.tube {
+            None => PI * big * big * self.height_mm - self.removed_mm3(big),
+            // By symmetry one wall holds half the material found between the
+            // two concentric cylinders along the whole bore.
+            Some(t) => {
+                PI * (big - t.radius_mm) * (big + t.radius_mm) * self.height_mm
+                    - 0.5 * (self.removed_mm3(big) - self.removed_mm3(t.radius_mm))
+            }
         }
-        PI * big * big * self.height_mm - 4. * r * r * PI / 256. * sum.get()
     }
 
     pub fn valid_witnesses(&self, points: &[V]) -> bool {
@@ -72,6 +116,7 @@ impl DrilledShaft {
         let r = self.bore_radius_mm;
         let big = self.radius_mm;
         let limit = self.height_mm.max(big).max(1.);
+        let (support, separation) = self.separation();
         if ![
             t,
             r,
@@ -79,6 +124,7 @@ impl DrilledShaft {
             self.height_mm,
             self.bore_height_mm,
             self.bore_offset_mm,
+            support,
         ]
         .into_iter()
         .chain(self.origin)
@@ -91,7 +137,8 @@ impl DrilledShaft {
             || big > 32.
             || self.height_mm > 32.
             || r <= 0.1
-            || big - 1.5 * (self.bore_offset_mm.abs() + r) <= 4. * t
+            || support - separation * (self.bore_offset_mm.abs() + r) <= 4. * t
+            || self.tube.is_some() && big - support <= 0.1
             || self.bore_height_mm <= r + 0.1
             || self.height_mm - self.bore_height_mm <= r + 0.1
             || (norm(self.shaft_axis) - 1.).abs() * limit > 1e-10
@@ -113,21 +160,45 @@ impl DrilledShaft {
             (12..=MAX_TRIANGLES).contains(&ids.len())
                 && ids.iter().all(|&v| v < points.len() && distinct.insert(v))
                 && self.rim(i, ids, points).is_some()
+        }) && self.tube.iter().all(|tube| {
+            tube.rims.iter().enumerate().all(|(i, ids)| {
+                (12..=MAX_TRIANGLES).contains(&ids.len())
+                    && ids.iter().all(|&v| v < points.len() && distinct.insert(v))
+                    && self.rim_on(tube.radius_mm, i, true, ids, points).is_some()
+            })
         })
     }
     /// Bound the chart displacement of the entire rim by its endpoint errors
     /// and max(second derivative)*angular step squared / 8. Cylinder charts
     /// use physical arc length, so mapping a chart back into 3D is nonexpansive.
     pub(crate) fn rim(&self, which: usize, ids: &[usize], points: &[V]) -> Option<[f64; 2]> {
-        let (r, big, y0, z0) = (
+        match &self.tube {
+            Some(tube) if which == 3 => self.rim_on(tube.radius_mm, 2, true, ids, points),
+            _ => self.rim_on(self.radius_mm, which, false, ids, points),
+        }
+    }
+    /// Same bound on either coaxial wall. The material lies outside the inner
+    /// one, so every contour is traversed the other way.
+    fn rim_on(
+        &self,
+        big: f64,
+        which: usize,
+        inner: bool,
+        ids: &[usize],
+        points: &[V],
+    ) -> Option<[f64; 2]> {
+        let (r, y0, z0) = (
             self.bore_radius_mm,
-            self.radius_mm,
             self.bore_offset_mm,
             self.bore_height_mm,
         );
         let cap = which < 2;
         let sign = if which == 2 { 1. } else { -1. };
-        let winding = if which == 0 || which == 3 { 1. } else { -1. };
+        let winding = if (which == 0 || which == 3) != inner {
+            1.
+        } else {
+            -1.
+        };
         let mut total = Sum::default();
         let (mut gap2, mut ds, mut db) = (0_f64, 0_f64, 0_f64);
         let phase = |p: V| {
@@ -245,22 +316,30 @@ fn single_cycle(edges: &[(usize, usize)]) -> Option<Vec<usize>> {
     }
     (curr == start && ids.len() == edges.len()).then_some(ids)
 }
+struct FlatRegion {
+    seed: usize,
+    axis: V,
+    vertices: BTreeSet<usize>,
+    /// Directed boundary of the region, one entry per closed contour.
+    contours: Vec<Vec<usize>>,
+}
+
 /// Quantization can break both analytic rim seeds at a thin cap triangle.
-/// Nominate planar clusters by adjacent normals, then recheck the whole
-/// planar disk and its circle using the source coordinates and absolute fit.
-fn recovered_caps(
+/// Nominate planar clusters by adjacent normals. Callers recheck the whole
+/// planar region and its circles using the source coordinates and absolute fit.
+fn flat_regions(
     mesh: &Mesh,
     adjacency: &[Vec<usize>],
     areas: &[V],
-    tol: f64,
-) -> Option<[Rim; 2]> {
+    contours: usize,
+) -> Option<Vec<FlatRegion>> {
     let normals = areas
         .iter()
         .copied()
         .map(unit)
         .collect::<Option<Vec<_>>>()?;
     let mut visited = vec![false; areas.len()];
-    let mut caps = Vec::new();
+    let mut result = Vec::new();
     for seed in 0..areas.len() {
         if visited[seed] {
             continue;
@@ -298,26 +377,73 @@ fn recovered_caps(
         let Some(axis) = unit(sum) else {
             continue;
         };
-        let Some(vertices) = single_cycle(&edges.into_iter().collect::<Vec<_>>()) else {
+        let Some(contours) = closed_cycles(edges, contours) else {
             continue;
         };
+        result.push(FlatRegion {
+            seed,
+            axis,
+            vertices: region.iter().flat_map(|&i| mesh.triangles[i]).collect(),
+            contours,
+        });
+    }
+    Some(result)
+}
+
+/// Exactly `count` disjoint cycles using every directed edge once.
+fn closed_cycles(edges: BTreeSet<(usize, usize)>, count: usize) -> Option<Vec<Vec<usize>>> {
+    if count == 1 {
+        return Some(vec![single_cycle(&edges.into_iter().collect::<Vec<_>>())?]);
+    }
+    let mut successors: BTreeMap<_, _> = edges.iter().copied().collect();
+    if successors.len() != edges.len() {
+        return None;
+    }
+    let mut cycles = Vec::new();
+    while let Some((&start, _)) = successors.first_key_value() {
+        let mut ids = Vec::new();
+        let mut curr = start;
+        while let Some(next) = successors.remove(&curr) {
+            ids.push(curr);
+            curr = next;
+        }
+        if curr != start || ids.len() < 12 || cycles.len() == count {
+            return None;
+        }
+        cycles.push(ids);
+    }
+    (cycles.len() == count).then_some(cycles)
+}
+
+fn flat(mesh: &Mesh, region: &FlatRegion, center: V, tol: f64) -> bool {
+    region
+        .vertices
+        .iter()
+        .all(|&v| dot(sub(mesh.vertices[v], center), region.axis).abs() <= tol)
+}
+
+fn recovered_caps(
+    mesh: &Mesh,
+    adjacency: &[Vec<usize>],
+    areas: &[V],
+    tol: f64,
+) -> Option<[Rim; 2]> {
+    let mut caps = Vec::new();
+    for mut region in flat_regions(mesh, adjacency, areas, 1)? {
+        let vertices = std::mem::take(&mut region.contours[0]);
         let points: Vec<_> = vertices.iter().map(|&v| mesh.vertices[v]).collect();
-        let Some((center, radius)) = circle(&points, axis, tol) else {
+        let Some((center, radius)) = circle(&points, region.axis, tol) else {
             continue;
         };
-        if region
-            .iter()
-            .flat_map(|&i| mesh.triangles[i])
-            .any(|v| dot(sub(mesh.vertices[v], center), axis).abs() > tol)
-        {
+        if !flat(mesh, &region, center, tol) {
             continue;
         }
         caps.push(Rim {
             center,
-            axis,
+            axis: region.axis,
             radius,
             vertices,
-            region: seed,
+            region: region.seed,
         });
         if caps.len() > 2 {
             return None;
@@ -326,12 +452,9 @@ fn recovered_caps(
     caps.try_into().ok()
 }
 
-pub(crate) fn candidate(
-    a: &Analysis,
-    o: &Options,
-    adjacency: &[Vec<usize>],
-    work: &mut Work,
-) -> Option<RoundedRecognition> {
+/// Twice the oriented area of each triangle, once the size, the work budget
+/// and a planar face with `contours` closed contours allow the search.
+fn areas(a: &Analysis, work: &mut Work, contours: usize) -> Option<Vec<V>> {
     let mesh = &a.mesh;
     let n = mesh.triangles.len();
     if !(48..=MAX_TRIANGLES).contains(&n) || mesh.vertices.len() > 3 * MAX_TRIANGLES {
@@ -350,20 +473,90 @@ pub(crate) fn candidate(
             .model
             .faces
             .iter()
-            .any(|f| f.loops.len() == 1 && f.loops[0].len() >= 8)
+            .any(|f| f.loops.len() == contours && f.loops.iter().all(|lp| lp.len() >= 8))
     {
         return None;
     }
+    Some(
+        mesh.triangles
+            .iter()
+            .map(|t| {
+                let [a, b, c] = t.map(|v| mesh.vertices[v]);
+                cross(sub(b, a), sub(c, a))
+            })
+            .collect(),
+    )
+}
+
+/// Direction of the transverse bore, across `axis`, from its own facets, and
+/// the angle left out by that projection.
+fn bore_direction(unknown: &[usize], areas: &[V], axis: V) -> Option<(V, f64)> {
+    let n0 = unit(areas[*unknown.first()?])?;
+    let n1 = unknown
+        .iter()
+        .filter_map(|&i| unit(areas[i]))
+        .min_by(|&a, &b| dot(a, n0).abs().total_cmp(&dot(b, n0).abs()))?;
+    if dot(n0, n1).abs() >= 0.5 {
+        return None;
+    }
+    let inferred = unit(cross(n0, n1))?;
+    Some((unit(radial(inferred, axis))?, dot(inferred, axis).abs()))
+}
+
+/// Bore direction, a point on its axis and its radius. Two narrow facets can
+/// leave an error above the fit tolerance on a direction that the vertices
+/// determine well. The least-squares step only replaces such a refused start,
+/// and the refined circle has to pass the same absolute tolerance.
+fn bore_support(
+    unknown: &[usize],
+    areas: &[V],
+    samples: &[V],
+    axis: V,
+    tol: f64,
+) -> Option<(V, V, f64)> {
+    let (mut bx, skew) = bore_direction(unknown, areas, axis)?;
+    if skew < 1e-5 {
+        if let Some((center, r)) = circle(samples, bx, tol) {
+            return Some((bx, center, r));
+        }
+    } else if skew > 1e-2 {
+        return None;
+    }
+    let (mut center, mut r) = circle(samples, bx, 0.05)?;
+    for _ in 0..4 {
+        let by = cross(axis, bx);
+        let mut system = System::new();
+        for &p in samples {
+            let d = sub(p, center);
+            let (x, y, z) = (dot(d, bx), dot(d, by), dot(d, axis));
+            let distance = y.hypot(z);
+            if distance <= 0. {
+                return None;
+            }
+            // Turning the bore about the shaft moves this vertex by x across.
+            let across = y / distance;
+            system.row([x * across, across, z / distance, 1.], distance - r);
+        }
+        let [turn, dy, dz, dr] = system.solve()?;
+        center = along(along(center, by, dy), axis, dz);
+        bx = unit(along(bx, by, turn))?;
+        r += dr;
+    }
+    let (center, r) = circle(samples, bx, tol)?;
+    Some((bx, center, r))
+}
+
+pub(crate) fn candidate(
+    a: &Analysis,
+    o: &Options,
+    adjacency: &[Vec<usize>],
+    work: &mut Work,
+) -> Option<RoundedRecognition> {
+    let mesh = &a.mesh;
+    let n = mesh.triangles.len();
+    let areas = areas(a, work, 1)?;
     let tol = o.cylinder_fit_tolerance_mm.min(1e-5);
     let budget = o.max_deviation_mm.min(0.05);
-    let areas: Vec<_> = mesh
-        .triangles
-        .iter()
-        .map(|t| {
-            let [a, b, c] = t.map(|v| mesh.vertices[v]);
-            cross(sub(b, a), sub(c, a))
-        })
-        .collect();
     let [bottom, top] = recovered_caps(mesh, adjacency, &areas, tol)?;
     let inward = scale(bottom.axis, -1.);
     let axis = unit(sub(top.center, bottom.center))?;
@@ -391,23 +584,10 @@ pub(crate) fn candidate(
             unknown.push(i);
         }
     }
-    let n0 = unit(areas[*unknown.first()?])?;
-    let n1 = unknown
-        .iter()
-        .filter_map(|&i| unit(areas[i]))
-        .min_by(|&a, &b| dot(a, n0).abs().total_cmp(&dot(b, n0).abs()))?;
-    if dot(n0, n1).abs() >= 0.5 {
-        return None;
-    }
-    let inferred = unit(cross(n0, n1))?;
-    if dot(inferred, axis).abs() >= 1e-5 {
-        return None;
-    }
-    let bx = unit(radial(inferred, axis))?;
-    let by = cross(axis, bx);
     let ids: BTreeSet<_> = unknown.iter().flat_map(|&i| mesh.triangles[i]).collect();
     let samples: Vec<_> = ids.iter().map(|&v| mesh.vertices[v]).collect();
-    let (bore, r) = circle(&samples, bx, tol)?;
+    let (bx, bore, r) = bore_support(&unknown, &areas, &samples, axis, tol)?;
+    let by = cross(axis, bx);
     let d = sub(bore, bottom.center);
     let mut model = DrilledShaft {
         origin: bottom.center,
@@ -420,6 +600,7 @@ pub(crate) fn candidate(
         bore_height_mm: dot(d, axis),
         cycles: Default::default(),
         witness_tolerance_mm: tol,
+        tube: None,
     };
     // Classify against ALL four surfaces. Assigning whatever is left over
     // to the bore would silently admit overlaps and missing evidence.
@@ -529,41 +710,70 @@ pub(crate) fn candidate(
     if bound > budget {
         return None;
     }
+    Some(assemble(
+        mesh,
+        model,
+        owners,
+        [radial_error, face_bound, bound],
+    ))
+}
+
+/// Publish the certified model: one owner per source triangle, two end faces
+/// and their circles. `errors` holds the radial, facet and total bounds.
+fn assemble(
+    mesh: &Mesh,
+    model: DrilledShaft,
+    owners: Vec<usize>,
+    errors: [f64; 3],
+) -> RoundedRecognition {
+    let axis = model.shaft_axis;
+    let radii: Vec<_> = [model.radius_mm]
+        .into_iter()
+        .chain(model.tube.as_ref().map(|t| t.radius_mm))
+        .collect();
     let planes = (0..2)
         .map(|i| MixedPlane {
             normal: scale(axis, if i == 0 { -1. } else { 1. }),
-            loops: vec![MixedLoop::Circle { ring: i }],
+            loops: (0..radii.len())
+                .map(|k| MixedLoop::Circle { ring: i + 2 * k })
+                .collect(),
         })
         .collect();
-    let rings = [0., height]
-        .into_iter()
-        .map(|h| CircularRing {
+    let rings = radii
+        .iter()
+        .flat_map(|&radius_mm| [0., model.height_mm].map(|h| (radius_mm, h)))
+        .map(|(radius_mm, h)| CircularRing {
             center: along(model.origin, axis, h),
             axis,
-            radius_mm: radius,
+            radius_mm,
         })
         .collect();
+    let cylinders = 1 + radii.len();
     let report = RecognitionReport {
-        cylinders: 2,
+        cylinders,
         cones: 0,
         spheres: 0,
         tori: 0,
         toroidal_fillets: 0,
         revolutions: 0,
-        max_radial_residual_mm: radial_error,
-        max_chord_error_mm: face_bound,
+        max_radial_residual_mm: errors[0],
+        max_chord_error_mm: errors[1],
         max_wall_residual_mm: NATIVE,
-        max_deviation_bound_mm: bound,
+        max_deviation_bound_mm: errors[2],
         expected_volume_mm3: model.volume_mm3(),
         diagnostics: vec![Diagnostic {
             code: "recognition.circular_intent_assumed".into(),
             severity: Severity::Warning,
-            count: 2,
-            message: "L’arbre et son perçage transversal sont interprétés comme deux cylindres."
-                .into(),
+            count: cylinders,
+            message: if model.tube.is_some() {
+                "Le tube, son alésage et le perçage de sa paroi sont interprétés comme trois cylindres."
+            } else {
+                "L’arbre et son perçage transversal sont interprétés comme deux cylindres."
+            }
+            .into(),
         }],
     };
-    Some(RoundedRecognition {
+    RoundedRecognition {
         report,
         triangle_faces: owners
             .into_iter()
@@ -599,7 +809,7 @@ pub(crate) fn candidate(
             unequal_pocket: None,
             cross_drill: None,
         },
-    })
+    }
 }
 
 #[cfg(test)]

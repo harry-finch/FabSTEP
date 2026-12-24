@@ -53,6 +53,7 @@ pub(super) fn prove(
         bore_height_mm: m.level,
         cycles: Default::default(),
         witness_tolerance_mm: fit,
+        tube: None,
     };
     let mut rims = drilled.rim(2, &loops[&(2, 3)], &mesh.vertices)?;
     let mut bound = 0_f64;

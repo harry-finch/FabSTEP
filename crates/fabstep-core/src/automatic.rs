@@ -4,6 +4,7 @@ use crate::math::*;
 use crate::*;
 use std::collections::BTreeSet;
 
+mod alignment;
 pub(crate) mod tuning;
 
 pub fn recognize_automatic(a: &Analysis, o: &Options) -> Result<RoundedRecognition, FabError> {
@@ -33,7 +34,61 @@ fn recognize(
 ) -> Result<RoundedRecognition, FabError> {
     validate(a, o)?;
     let adjacency = crate::pipeline::validate_topology(&a.mesh)?;
+    if o.align_source {
+        if let Some(aligned) = AlignedSource::new(a, o, &adjacency)? {
+            return aligned.recognize(o, scope, &adjacency);
+        }
+    }
     recognize_with_adjacency(a, o, scope, &adjacency)
+}
+
+/// Working copy freed from its rounding, never a replacement for the source:
+/// callers keep auditing the reconstructed solid against the original mesh.
+struct AlignedSource {
+    analysis: Analysis,
+    moved: usize,
+    displacement_mm: f64,
+}
+
+impl AlignedSource {
+    fn new(a: &Analysis, o: &Options, adjacency: &[Vec<usize>]) -> Result<Option<Self>, FabError> {
+        let Some(aligned) = alignment::align(&a.mesh) else {
+            return Ok(None);
+        };
+        Ok(Some(Self {
+            analysis: crate::pipeline::analyze_adjusted(a, aligned.mesh, adjacency, o)?,
+            moved: aligned.moved,
+            displacement_mm: aligned.displacement_mm,
+        }))
+    }
+
+    fn recognize(
+        &self,
+        o: &Options,
+        scope: Option<&BTreeSet<usize>>,
+        adjacency: &[Vec<usize>],
+    ) -> Result<RoundedRecognition, FabError> {
+        let mut result = recognize_with_adjacency(&self.analysis, o, scope, adjacency)?;
+        let report = &mut result.report;
+        report.max_wall_residual_mm += self.displacement_mm;
+        report.max_deviation_bound_mm += self.displacement_mm;
+        if report.max_deviation_bound_mm > o.max_deviation_mm {
+            return Err(FabError::new(
+                "recognition.deviation_exceeded",
+                "Le résultat automatique dépasse le budget d’écart.",
+            ));
+        }
+        report.diagnostics.push(Diagnostic {
+            code: "auto.source_rounding_aligned".into(),
+            severity: Severity::Info,
+            count: self.moved,
+            message: format!(
+                "Pièce inclinée : l’arrondi des coordonnées du fichier est compensé dans le repère de ses faces planes. Déplacement maximal : {:.3e} mm, inclus dans la borne d’écart.",
+                self.displacement_mm
+            ),
+        });
+        Ok(result)
+    }
 }
 
 type CompleteRecognizer =
@@ -134,12 +189,13 @@ fn recognize_with_adjacency(
             + result.report.revolutions
             == 0
     {
-        if let Some(shaft) = crate::drilled_shaft::candidate(
-            a,
-            o,
-            adjacency,
-            &mut crate::recognition::Work::default(),
-        ) {
+        let shaft = [
+            crate::drilled_shaft::candidate,
+            crate::drilled_shaft::tube::candidate,
+        ]
+        .into_iter()
+        .find_map(|attempt| attempt(a, o, adjacency, &mut crate::recognition::Work::default()));
+        if let Some(shaft) = shaft {
             return Ok(shaft);
         }
     }

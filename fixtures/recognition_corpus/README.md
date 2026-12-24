@@ -13,6 +13,8 @@ PYTHONPATH=/Applications/FreeCAD.app/Contents/Resources/lib \
 
 Sans `--probe`, la commande reproduit seulement les entrées. `--part flange --part plate` prépare les deux premières pièces. Le premier passage nécessite curl et une connexion pour les références absentes. Le cache vérifié permet ensuite un rejeu hors ligne. Deux conversions indépendantes de chaque STL doivent donner les mêmes mesures géométriques. Chaque conversion dispose de 120 secondes par défaut. Le banc tourne sur macOS ou Linux et garde les limites ordinaires du moteur.
 
+`baseline.json` conserve les mesures de R-122. Les six lignes du circlip, de la goupille et de la poulie viennent du rejeu du 25 décembre 2026 (R-135, R-136), consigné dans `environment.updates`.
+
 ## Lire report.json
 
 - La source de vérité est la face du STEP amont qui a produit chaque triangle. La prédiction est la famille de la face du STEP reconstruit attribuée à ce triangle par la correspondance exacte de FabSTEP. La matrice comptabilise les aires du maillage source en mm². Une paroi cylindrique restée facettisée apparaît à la ligne cylindre et à la colonne plan. La fragmentation à famille identique se lit dans le nombre de faces.
