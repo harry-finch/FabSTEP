@@ -1,6 +1,8 @@
 name: Check macOS
 on:
   push:
+    # Une étiquette pointe sur un commit déjà contrôlé par sa branche.
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -10,8 +12,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
+    name: ${{ matrix.section }}
     runs-on: macos-26
     timeout-minutes: 45
+    strategy:
+      # Un échec dans une section ne cache pas le résultat des autres.
+      fail-fast: false
+      matrix:
+        section: [qualite, moteur, bureau, gros-stl]
     env:
       MACOSX_DEPLOYMENT_TARGET: '26.0'
     steps:
@@ -31,4 +39,4 @@ jobs:
           cargo fetch --manifest-path crates/fabstep-desktop/Cargo.toml --locked
           cargo fetch --manifest-path crates/fabstep-worker/Cargo.toml --locked
       - name: Validate
-        run: sh scripts/check.sh
+        run: sh scripts/check.sh ${{ matrix.section }}

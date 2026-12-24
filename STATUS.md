@@ -1,4 +1,4 @@
-# État — 21 novembre 2026
+# État — 24 décembre 2026
 
 **V1 mécanique 1.0.0 acceptée ; extensions post-v1 dans le build de développement.** Rust/OCCT, Svelte 5/Tauri, GPL-3.0-or-later. `main` est la branche de référence pour le développement et les fusions. Elle contient les jalons géométriques et l’intégration NEON (R-112). Les décisions et résultats par lot figurent dans le [registre R-112](docs/INT_AUDIT_01.md#neon--audit-du-19-novembre-2026-r-112). Historique et mesures détaillés dans [DEVLOG](DEVLOG.md) et [VALIDATION](docs/VALIDATION.md), suivi utilisateur dans [ROADMAP](ROADMAP.md).
 
@@ -78,4 +78,4 @@ Les domaines spécifiés de C2/D/E/F/G sont **acceptés** dans les limites de ch
 
 **R-085.** La qualification du contrôle mono-forme à deux threads sur la rampe et le secteur publics figure en V-1275. Les recettes publiques des nouveaux domaines et les mesures du contrôle inter-groupes figurent en V-1277 à V-1285. Le dernier rejeu privé est consigné dans R-085 et V-1287. Pour reprendre, privilégier un témoin public de groupe coûteux à colliers non coplanaires.
 
-Les commandes de validation/build sont dans README/AGENTS et `scripts/check.sh` / `scripts/build-macos-dev.sh`. Les preuves F1/C2b/R-085 sont consignées dans V-1205/V-1206/V-1208/V-1209/V-1210 et ADR-0038/0039/0040. Les journaux locaux sous `artifacts/f-next/`, `artifacts/c2-next/` et `artifacts/r085-*/` sont ignorés par Git ; les tests, générateurs et corpus nécessaires à leur reproduction sont versionnés. Ne pas considérer ces journaux locaux comme une dépendance de reprise sur un autre poste.
+Les commandes de validation/build sont dans README/AGENTS et `scripts/check.sh` / `scripts/build-macos-dev.sh`. La CI macOS ne rend plus de verdict complet depuis le 17 novembre ; son découpage en quatre jobs (R-134) est validé localement et attend un passage sur GitHub (V-1292). Les preuves F1/C2b/R-085 sont consignées dans V-1205/V-1206/V-1208/V-1209/V-1210 et ADR-0038/0039/0040. Les journaux locaux sous `artifacts/f-next/`, `artifacts/c2-next/` et `artifacts/r085-*/` sont ignorés par Git ; les tests, générateurs et corpus nécessaires à leur reproduction sont versionnés. Ne pas considérer ces journaux locaux comme une dépendance de reprise sur un autre poste.

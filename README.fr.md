@@ -188,13 +188,15 @@ cargo run -p fabstep-cli -- convert fixtures/m5d_ring_torus.stl -o /tmp/torus.st
 cargo run -p fabstep-cli -- convert fixtures/m3_instances.3mf -o /tmp/bodies.step --mode auto --json
 ```
 
-Options principales : `--mode <planar|cylinders|primitives|surfaces|auto>` (défaut `planar`), `--unit <mm|cm|m|in>` (STL uniquement), `--fit <mm>` (défaut `0.00001`), `--max-deviation <mm>` (défaut `0.05`), `--weld <mm>` (défaut `0.000001`), `--plane <mm>` (défaut `0.000001`), `--force` (autoriser l’écrasement d’une sortie existante), `--json`.
+Options principales : `--mode <planar|cylinders|primitives|surfaces|auto>` (défaut `planar`), `--unit <mm|inch>` (STL uniquement, défaut `mm`), `--fit <mm>` (défaut `0.00001`), `--max-deviation <mm>` (défaut `0.05`), `--weld <mm>` (défaut `0.000001`), `--plane <mm>` (défaut `0.000001`), `--force` (autoriser l’écrasement d’une sortie existante), `--json`.
 
 ### Vérifier et tester
 
 ```sh
 sh scripts/check.sh
 ```
+
+Le script accepte aussi une ou plusieurs sections : `qualite` (formatage, Clippy, interface, scripts), `moteur` (tests du workspace, plusieurs suites à la fois), `bureau` (bureau et worker) et `gros-stl` (profil des STL denses). La CI lance chaque section dans son propre job.
 
 Contrôles individuels :
 ```sh

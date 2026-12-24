@@ -3082,3 +3082,18 @@ Le tag public `v1.0` correspond à `f32079a`. La candidate locale de novembre é
 | Windows x64 | Compilation MSVC et OCCT 7.9.3 depuis ses sources. Extraction du ZIP sur un second Windows Server 2022. Le cube donne six plans, l’octant quatre faces et le 3MF deux solides sphériques. UI Automation retrouve le bouton d’ouverture dans WebView2. [Construction](https://github.com/harry-finch/FabSTEP/actions/runs/44828476472) · [Essai du ZIP](https://github.com/harry-finch/FabSTEP/actions/runs/44829424485) |
 
 La [release GitHub](https://github.com/harry-finch/FabSTEP/releases/tag/v1.0) contient les SHA-256 des trois paquets et de l’archive des sources tierces. Les essais de distribution couvrent la fenêtre et les conversions indiquées. Le mode gros STL reste réservé à macOS. Le contrôle macOS général sur le commit de départ `04c099f` a atteint le délai CI de 45 minutes pendant les tests du workspace. Le précédent passage complet de la suite est consigné en V-1290.
+
+## V-1292 — Durée des contrôles et découpage de la CI macOS R-134
+
+Les 100 dernières exécutions du workflow « Check macOS », du 19 au 21 novembre, n’ont donné aucun verdict positif. Vingt-trois ont atteint le délai de 45 minutes, dont celles de `main` et de l’étiquette `v1.0`. Sur `3eef3ab`, le job est coupé pendant `cargo test --workspace`, après 72 suites totalisant 2 241 s. Le dernier passage complet à distance date du 17 novembre, en 32 minutes.
+
+Deux causes ont été mesurées. Le profil de test compilait la géométrie sans optimisation. Trois suites lentes passent de 245 à 170 s avec `opt-level = 2`, les deux profils étant exécutés côte à côte sur Apple M4. Les appels natifs partagent ensuite un verrou par processus (`crates/fabstep-cad/src/occt.cpp`), si bien que les fils d’exécution d’une même suite s’attendent. `scripts/run-workspace-tests.py` lance donc plusieurs binaires à la fois, quatre au plus.
+
+| Section de `scripts/check.sh` | Résultat local | Durée |
+| --- | --- | ---: |
+| `qualite` | Scripts Python (33 tests, dont 11 ignorés), version du SDK (4), formatage, 260 tests UI, Svelte sans erreur ni avertissement, build Vite, Clippy strict sur les trois graphes | 124 s |
+| `moteur` | 165 suites, 813 tests réussis, 19 ignorés | 884 s |
+| `bureau` | 58 tests du bureau, 11 du worker, transfert de bout en bout avec le vrai helper | 93 s |
+| `gros-stl` | 186 tests réussis, 5 ignorés | 239 s |
+
+Les compilations partaient de zéro et trois sections tournaient ensemble au début : ces durées sont des ordres de grandeur. Cargo recense 832 tests dans le workspace, soit exactement les 813 réussis et les 19 ignorés du lanceur. Des suites factices confirment qu’un échec, un plantage, une sortie sans verdict ou une liste vide font échouer la section. Avec des commandes simulées, l’appel sans argument lance toutes les commandes de l’ancien script, `cargo test --workspace` étant remplacé par le lanceur. Les quatre sections ont été exécutées séparément, sans rejouer l’enchaînement complet réel. La durée sur les machines de GitHub reste à mesurer après l’envoi de la branche.

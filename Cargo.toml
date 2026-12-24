@@ -24,3 +24,7 @@ fabstep-verify = { path = "crates/fabstep-verify" }
 lto = "thin"
 codegen-units = 1
 opt-level = 3
+
+# Assertions et contrôles de débordement conservés ; seul le calcul est accéléré.
+[profile.test]
+opt-level = 2

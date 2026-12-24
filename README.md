@@ -188,13 +188,15 @@ cargo run -p fabstep-cli -- convert fixtures/m5d_ring_torus.stl -o /tmp/torus.st
 cargo run -p fabstep-cli -- convert fixtures/m3_instances.3mf -o /tmp/bodies.step --mode auto --json
 ```
 
-Key CLI flags: `--mode <planar|cylinders|primitives|surfaces|auto>` (default `planar`), `--unit <mm|cm|m|in>` (STL only), `--fit <mm>` (default `0.00001`), `--max-deviation <mm>` (default `0.05`), `--weld <mm>` (default `0.000001`), `--plane <mm>` (default `0.000001`), `--force` (allow overwriting an existing file), `--json`.
+Key CLI flags: `--mode <planar|cylinders|primitives|surfaces|auto>` (default `planar`), `--unit <mm|inch>` (STL only, default `mm`), `--fit <mm>` (default `0.00001`), `--max-deviation <mm>` (default `0.05`), `--weld <mm>` (default `0.000001`), `--plane <mm>` (default `0.000001`), `--force` (allow overwriting an existing file), `--json`.
 
 ### Run the Verification Suite
 
 ```sh
 sh scripts/check.sh
 ```
+
+The script also accepts one or more sections: `qualite` (formatting, Clippy, UI, scripts), `moteur` (workspace tests, several suites at a time), `bureau` (desktop and worker) and `gros-stl` (dense STL profile). CI runs each section in its own job.
 
 Individual checks:
 ```sh
