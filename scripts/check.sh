@@ -57,7 +57,7 @@ gros_stl() {
     cargo test --target-dir crates/fabstep-worker/target -p fabstep-cad --features large-stl --offline --locked --lib size_profile_tests
     cargo test --target-dir crates/fabstep-worker/target -p fabstep-cad --features large-stl --offline --locked --lib trihedral_octant
     cargo test --target-dir crates/fabstep-worker/target -p fabstep-cad --features large-stl --offline --locked --lib linear_blend_
-    cargo test --target-dir crates/fabstep-worker/target -p fabstep-cad --features large-stl --offline --locked --test cross_drill --test smooth_revolution --test torus_sector --test oblique_pocket_contract --test adjacent_pocket_contract --test unequal_pocket_contract
+    cargo test --target-dir crates/fabstep-worker/target -p fabstep-cad --features large-stl --offline --locked --test cross_drill --test smooth_revolution --test torus_sector --test oblique_pocket_contract --test adjacent_pocket_contract --test unequal_pocket_contract --test trimmed_cone_contract
     cargo test --target-dir crates/fabstep-worker/target -p fabstep-verify --features large-stl --offline --locked --lib
 }
 

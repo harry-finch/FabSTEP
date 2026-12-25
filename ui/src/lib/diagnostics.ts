@@ -11,6 +11,7 @@ const technicalRemarks = new Set([
   'recognition.oblique_pocket_fitted',
   'recognition.adjacent_pocket_fitted',
   'recognition.trimmed_tori_fitted',
+  'recognition.trimmed_cones_fitted',
   'recognition.u_pocket_fitted',
   'recognition.closed_pocket_fitted',
   'recognition.unequal_pocket_fitted',

@@ -375,6 +375,7 @@ pub fn recognize_revolved(a: &Analysis, o: &Options) -> Result<RevolvedRecogniti
             cylinders: Vec::new(),
             arcs: Vec::new(),
             elliptic_arcs: vec![],
+            hyperbolic_arcs: vec![],
             partial_cylinders: Vec::new(),
         },
         cones: Vec::new(),

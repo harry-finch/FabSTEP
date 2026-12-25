@@ -42,12 +42,14 @@ fn pocket(reflected: bool) -> RoundedModel {
         })
         .collect();
     RoundedModel {
+        trimmed_cones: vec![],
         revolved: RevolvedModel {
             mixed: MixedModel {
                 planes,
                 vertices: vec![],
                 partial_cylinders: vec![],
                 elliptic_arcs: vec![],
+                hyperbolic_arcs: vec![],
                 arcs: vec![],
                 rings: vec![],
                 cylinders: vec![],

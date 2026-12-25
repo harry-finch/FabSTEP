@@ -90,6 +90,7 @@ fn pocket() -> MixedModel {
             sweep_rad: FRAC_PI_2,
             vertices: [9, 10],
         }],
+        hyperbolic_arcs: vec![],
         elliptic_arcs: vec![EllipticArc {
             center: [4., -2., 2.],
             axis: oblique,
@@ -124,6 +125,7 @@ fn one_circle_and_one_ellipse_reimport_as_a_single_concave_fillet() {
     let volume = 20. * 16. * 8. - 8. * 6. * 10. + 9. * 4. * (1. - PI / 4.) - 0.5 * 8. / 6.;
     assert!((step.report.volume_mm3 - volume).abs() < 1e-5);
     let model = RoundedModel {
+        trimmed_cones: vec![],
         revolved: RevolvedModel {
             mixed: geometry,
             cones: vec![],

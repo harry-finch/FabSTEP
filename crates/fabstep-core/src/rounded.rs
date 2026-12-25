@@ -740,6 +740,7 @@ fn recognize_validated(
         }
     }
     let mut model = RoundedModel {
+        trimmed_cones: vec![],
         torus_sectors: vec![],
         smooth_revolution: None,
         unequal_pocket: None,
@@ -756,6 +757,7 @@ fn recognize_validated(
                 cylinders: Vec::new(),
                 arcs: Vec::new(),
                 elliptic_arcs: vec![],
+                hyperbolic_arcs: vec![],
                 partial_cylinders: Vec::new(),
             },
             cones: Vec::new(),
@@ -2751,6 +2753,9 @@ pub(crate) fn volume(m: &RoundedModel) -> Result<f64, FabError> {
     }
     for c in &m.partial_cones {
         sum.add(crate::partial::chain::cone_flux(mixed, c, reference));
+    }
+    for c in &m.trimmed_cones {
+        sum.add(crate::trimmed_cone::flux(mixed, c, reference));
     }
     for s in &m.spheres {
         let Some(rings) = s.rings else {

@@ -188,6 +188,7 @@ mod tests {
             cylinders: vec![],
             arcs: vec![],
             elliptic_arcs: vec![],
+            hyperbolic_arcs: vec![],
             partial_cylinders: vec![],
         }
     }

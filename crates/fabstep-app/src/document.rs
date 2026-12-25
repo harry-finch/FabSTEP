@@ -1543,6 +1543,7 @@ fn rounded_source_faces(
             F::Sphere { index } => (4, index),
             F::Torus { index } => (5, index),
             F::PartialCone { index } => (6, index),
+            F::TrimmedCone { index } => (6, recognized.model.partial_cones.len() + index),
             F::SphericalOctant { index } => (7, index),
             F::LinearBlend { index } => (8, index),
             F::CrossDrill { index } => (9, index),

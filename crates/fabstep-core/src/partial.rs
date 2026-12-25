@@ -1498,6 +1498,10 @@ fn reversed(segment: &MixedSegment) -> MixedSegment {
             arc: *arc,
             reversed: !*reversed,
         },
+        MixedSegment::HyperbolicArc { arc, reversed } => MixedSegment::HyperbolicArc {
+            arc: *arc,
+            reversed: !*reversed,
+        },
     }
 }
 fn replace_loop(
@@ -1585,6 +1589,9 @@ pub(crate) fn loop_origin(model: &MixedModel, lp: &MixedLoop) -> V {
             MixedSegment::Arc { arc, reversed } => {
                 model.vertices[model.arcs[*arc].vertices[usize::from(*reversed)]]
             }
+            MixedSegment::HyperbolicArc { arc, reversed } => {
+                model.vertices[model.hyperbolic_arcs[*arc].vertices[usize::from(*reversed)]]
+            }
         },
     }
 }
@@ -1628,6 +1635,18 @@ pub(crate) fn segmented_area(model: &MixedModel, segments: &[MixedSegment], norm
                         a.vertices
                     },
                     signed * a.radius_mm.powi(2) * (a.sweep_rad - a.sweep_rad.sin()) / 2.,
+                )
+            }
+            MixedSegment::HyperbolicArc { arc, reversed } => {
+                let a = &model.hyperbolic_arcs[*arc];
+                let sign = if *reversed { -1. } else { 1. };
+                (
+                    if *reversed {
+                        [a.vertices[1], a.vertices[0]]
+                    } else {
+                        a.vertices
+                    },
+                    sign * dot(a.axis, normal) * crate::trimmed_cone::sector_excess(a) / 2.,
                 )
             }
         };
@@ -1803,6 +1822,7 @@ mod tests {
                 cylinders: vec![],
                 arcs: vec![],
                 elliptic_arcs: vec![],
+                hyperbolic_arcs: vec![],
                 partial_cylinders: vec![],
             };
             let found = candidates(&model, &Options::default(), &mut Work::default()).unwrap();
@@ -1849,6 +1869,7 @@ mod tests {
             cylinders: vec![],
             arcs: vec![],
             elliptic_arcs: vec![],
+            hyperbolic_arcs: vec![],
             partial_cylinders: vec![],
         }
     }

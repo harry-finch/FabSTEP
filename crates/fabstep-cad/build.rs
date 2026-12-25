@@ -8,6 +8,8 @@ fn main() {
     println!("cargo:rerun-if-changed=src/occt.cpp");
     for file in [
         "windows_sdk.hxx",
+        "trimmed_cone_build.hxx",
+        "trimmed_cone_verify.hxx",
         "cross_drill.hxx",
         "drilled_shaft.hxx",
         "drilled_shaft_build.hxx",

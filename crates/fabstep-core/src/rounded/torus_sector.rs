@@ -564,6 +564,7 @@ fn assemble(
         cylinders: vec![],
         arcs,
         elliptic_arcs: vec![],
+        hyperbolic_arcs: vec![],
         partial_cylinders: vec![
             MixedPartialCylinder {
                 elliptic_start: false,
@@ -581,6 +582,7 @@ fn assemble(
     };
     let expected_volume_mm3 = volume(shape);
     let model = RoundedModel {
+        trimmed_cones: vec![],
         revolved: RevolvedModel {
             mixed,
             cones: vec![],

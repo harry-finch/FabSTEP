@@ -786,6 +786,7 @@ fn assemble(
             })
             .collect(),
         model: RoundedModel {
+            trimmed_cones: vec![],
             drilled_shaft: Some(Box::new(model)),
             revolved: RevolvedModel {
                 mixed: MixedModel {
@@ -796,6 +797,7 @@ fn assemble(
                     partial_cylinders: vec![],
                     arcs: vec![],
                     elliptic_arcs: vec![],
+                    hyperbolic_arcs: vec![],
                 },
                 cones: vec![],
             },

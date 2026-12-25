@@ -3161,3 +3161,20 @@ Contrôles exécutés le 25 décembre 2026 sur l’état final, macOS arm64, OCC
 - Corpus public, deux conversions de chaque pièce aux deux densités : mêmes faces, mêmes écarts et mêmes volumes que `fixtures/recognition_corpus/baseline.json`. Seules les durées changent. La bride reste en partie facettisée.
 
 Aucun essai dans Fusion n’a été fait ; il est demandé en [A-151](../roadmap/actions/A-151-controler-les-parois-a-deux-conges-dans-fusion.md).
+
+## V-1296 — Chanfreins coupés par des pans R-138
+
+Contrôles exécutés le 25 décembre 2026, macOS arm64, OCCT 7.9.3 :
+
+- Section `moteur` : 170 suites, 866 tests réussis, 19 ignorés, aucun échec.
+- Sections `qualite` et `bureau` : 33 tests Python dont 11 ignorés, 261 tests UI réussis, 57 tests bureau réussis et un ignoré.
+- Section `gros-stl` : 192 tests réussis, 5 ignorés.
+- `trimmed_cones` : 15 tests réussis. Sur les huit pièces reconnues de `fixtures/trimmed_cones`, chaque face du STEP possède exactement les triangles d’une face CAO. Les pans en dépouille et le chanfrein bombé restent en facettes. Un écrou et une vis dans le même fichier donnent deux solides.
+- `trimmed_cone_contract` : 6 tests réussis. Volumes comparés au calcul analytique, encombrement d’une hyperbole oblique, 19 modèles falsifiés refusés.
+- Corpus public complet, deux conversions de chaque pièce aux deux densités : l’écrou donne 8 plans, 1 cylindre et 4 cônes, avec une couverture de 100 % pour les trois familles. Les autres lignes de `baseline.json` ont les mêmes mesures géométriques.
+- Balayage de 90 prismes chanfreinés engendrés par FreeCAD, de 3 à 12 pans, droits ou inclinés : aucune erreur de conversion. Avec les réglages par défaut, 68 sont exacts et 22 gardent des facettes ; avec un écart maximal fixé à 0,2 mm, 46 et 44. La compensation des pièces inclinées est désactivée dans ce second cas. Les pièces du balayage ne sont pas versionnées.
+- FreeCAD relit l’écrou, la vis et l’empreinte comme des solides valides, avec les mêmes familles de faces.
+
+Les suites ont tourné sur des copies du dépôt. Depuis, une ligne vide a été retirée d’un en-tête C++.
+
+Aucun essai dans Fusion n’a été fait ; il est demandé en [A-152](../roadmap/actions/A-152-controler-l-ecrou-et-la-vis-dans-fusion.md).

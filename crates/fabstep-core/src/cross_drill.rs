@@ -1152,6 +1152,7 @@ pub(crate) fn candidate(
     };
     work.spend(a.mesh.vertices.len() + own.len())?;
     let model = RoundedModel {
+        trimmed_cones: vec![],
         revolved: RevolvedModel {
             mixed: MixedModel {
                 vertices: a.mesh.vertices.clone(),
@@ -1160,6 +1161,7 @@ pub(crate) fn candidate(
                 cylinders: vec![],
                 arcs: vec![],
                 elliptic_arcs: vec![],
+                hyperbolic_arcs: vec![],
                 partial_cylinders: vec![],
             },
             cones: vec![],

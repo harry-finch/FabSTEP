@@ -741,6 +741,7 @@ fn finish(
     Ok(Some(RoundedRecognition {
         triangle_faces: owners,
         model: RoundedModel {
+            trimmed_cones: vec![],
             revolved: RevolvedModel {
                 mixed: MixedModel {
                     vertices: a.mesh.vertices.clone(),
@@ -749,6 +750,7 @@ fn finish(
                     cylinders: vec![],
                     arcs: vec![],
                     elliptic_arcs: vec![],
+                    hyperbolic_arcs: vec![],
                     partial_cylinders: vec![],
                 },
                 cones: vec![],

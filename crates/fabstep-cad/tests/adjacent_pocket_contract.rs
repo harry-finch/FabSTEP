@@ -86,6 +86,7 @@ fn pocket() -> MixedModel {
                 sweep_rad: FRAC_PI_2,
             },
         ],
+        hyperbolic_arcs: vec![],
         elliptic_arcs: vec![EllipticArc {
             center: [-3., -2., 2.],
             axis: [FRAC_1_SQRT_2, -FRAC_1_SQRT_2, 0.],
@@ -119,6 +120,7 @@ fn both_ellipse_orientations_and_wall_orders_preserve_geometry_and_provenance() 
             geometry.partial_cylinders.swap(0, 1);
         }
         let model = RoundedModel {
+            trimmed_cones: vec![],
             revolved: RevolvedModel {
                 mixed: geometry,
                 cones: vec![],

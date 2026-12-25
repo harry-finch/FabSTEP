@@ -309,6 +309,7 @@ impl Planes {
                         MixedLoop::Circle { .. } => unreachable!(),
                     };
                     let (arc, vertices) = match segment {
+                        MixedSegment::HyperbolicArc { .. } => return Err(invalid()),
                         MixedSegment::Line { vertices } => {
                             if vertices.iter().any(|&id| id >= points.len()) {
                                 return Err(invalid());

@@ -626,6 +626,7 @@ fn candidate(
         planes,
         rings: vec![],
         cylinders: vec![],
+        hyperbolic_arcs: vec![],
         elliptic_arcs: ellipses,
         arcs: geoms
             .into_iter()
@@ -652,6 +653,7 @@ fn candidate(
             .collect(),
     };
     let model = RoundedModel {
+        trimmed_cones: vec![],
         revolved: RevolvedModel {
             mixed,
             cones: vec![],

@@ -13,7 +13,7 @@ PYTHONPATH=/Applications/FreeCAD.app/Contents/Resources/lib \
 
 Sans `--probe`, la commande reproduit seulement les entrées. `--part flange --part plate` prépare les deux premières pièces. Le premier passage nécessite curl et une connexion pour les références absentes. Le cache vérifié permet ensuite un rejeu hors ligne. Deux conversions indépendantes de chaque STL doivent donner les mêmes mesures géométriques. Chaque conversion dispose de 120 secondes par défaut. Le banc tourne sur macOS ou Linux et garde les limites ordinaires du moteur.
 
-`baseline.json` conserve les mesures de R-122. Les six lignes du circlip, de la goupille et de la poulie viennent du rejeu du 25 décembre 2026 (R-135, R-136), consigné dans `environment.updates`.
+`baseline.json` conserve les mesures de R-122. Les six lignes du circlip, de la goupille et de la poulie (R-135, R-136) et les deux lignes de l’écrou (R-138) viennent des rejeux du 25 décembre 2026, consignés dans `environment.updates`.
 
 ## Lire report.json
 

@@ -181,6 +181,9 @@ fn recognize_with_adjacency(
         return Ok(result);
     }
     crate::partial::chain::augment(a, &mut result, o, scope, adjacency)?;
+    if scope.is_none() {
+        crate::trimmed_cone::augment(a, &mut result, o, adjacency);
+    }
     if scope.is_none()
         && result.report.cylinders
             + result.report.cones
@@ -210,6 +213,7 @@ fn planar(a: &Analysis, o: &Options, adj: &[Vec<usize>]) -> Result<RoundedRecogn
     let s = crate::planar::build_with_provenance(&a.mesh, adj, o.plane_tolerance_mm)?;
     Ok(RoundedRecognition {
         model: RoundedModel {
+            trimmed_cones: vec![],
             torus_sectors: vec![],
             smooth_revolution: None,
             unequal_pocket: None,
@@ -226,6 +230,7 @@ fn planar(a: &Analysis, o: &Options, adj: &[Vec<usize>]) -> Result<RoundedRecogn
                     cylinders: vec![],
                     arcs: vec![],
                     elliptic_arcs: vec![],
+                    hyperbolic_arcs: vec![],
                     partial_cylinders: vec![],
                 },
                 cones: vec![],
@@ -635,7 +640,9 @@ pub fn guided_rounded_region(
             .find(|f| {
                 matches!(
                     f,
-                    RoundedFaceRef::Cone { .. } | RoundedFaceRef::PartialCone { .. }
+                    RoundedFaceRef::Cone { .. }
+                        | RoundedFaceRef::PartialCone { .. }
+                        | RoundedFaceRef::TrimmedCone { .. }
                 )
             })
             .ok_or_else(unproven)?,
@@ -661,7 +668,9 @@ pub fn guided_rounded_region(
         GuidanceFamily::Cone
             if matches!(
                 owner,
-                RoundedFaceRef::Cone { .. } | RoundedFaceRef::PartialCone { .. }
+                RoundedFaceRef::Cone { .. }
+                    | RoundedFaceRef::PartialCone { .. }
+                    | RoundedFaceRef::TrimmedCone { .. }
             ) =>
         {
             partial_chain_group(r, owner).unwrap_or_else(|| vec![owner])

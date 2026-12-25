@@ -712,6 +712,8 @@ fn prove(
                                 let arc = &model.arcs[*arc];
                                 circle_residual(arc.center, arc.axis, arc.radius_mm)
                             }
+                            // Trimmed cones are only added after these chains.
+                            MixedSegment::HyperbolicArc { .. } => f64::INFINITY,
                         })
                         .fold(0_f64, f64::max)
                 }

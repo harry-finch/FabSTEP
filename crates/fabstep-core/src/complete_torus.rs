@@ -199,6 +199,7 @@ pub(crate) fn recognize(
     }
     Ok(RoundedRecognition {
         model: RoundedModel {
+    trimmed_cones: vec![],
             torus_sectors: vec![], smooth_revolution: None,
             unequal_pocket: None,
             drilled_shaft: None,
@@ -206,7 +207,7 @@ pub(crate) fn recognize(
             linear_blend: None,
             octants: vec![],
             partial_cones: vec![],
-            revolved: RevolvedModel { mixed: MixedModel { vertices: a.mesh.vertices.clone(), rings: vec![], planes: vec![], cylinders: vec![], arcs: vec![], elliptic_arcs: vec![], partial_cylinders: vec![] }, cones: vec![] },
+            revolved: RevolvedModel { mixed: MixedModel { vertices: a.mesh.vertices.clone(), rings: vec![], planes: vec![], cylinders: vec![], arcs: vec![], elliptic_arcs: vec![], hyperbolic_arcs: vec![], partial_cylinders: vec![] }, cones: vec![] },
             spheres: vec![],
             tori: vec![MixedTorus { rings: None, axis: Some(torus.axis), center: torus.center, major_radius_mm: torus.major, minor_radius_mm: torus.minor, meridian_rad: [0., TAU], inner: false }],
         },

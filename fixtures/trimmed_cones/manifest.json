@@ -1,0 +1,1049 @@
+{
+ "unit": "mm",
+ "freecad": "1.1.1",
+ "occ": "7.8.1",
+ "deflection": [
+  0.03,
+  0.5
+ ],
+ "cases": {
+  "nut": {
+   "kind": "solid",
+   "triangles": 812,
+   "faces": [
+    {
+     "family": "plane",
+     "triangles": [
+      0,
+      24
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      24,
+      168
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      168,
+      192
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      192,
+      336
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      336,
+      364
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      364,
+      388
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      388,
+      412
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      412,
+      436
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      436,
+      519
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      519,
+      602
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      602,
+      673
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      673,
+      744
+     ]
+    },
+    {
+     "family": "cylinder",
+     "triangles": [
+      744,
+      812
+     ],
+     "radius_mm": 3.4
+    }
+   ],
+   "volume_mm3": 698.276509548,
+   "bounds_mm": [
+    [
+     -7.313186649522896,
+     -7.177596507673515,
+     0.0
+    ],
+    [
+     7.313186649522893,
+     7.177596507673515,
+     6.5
+    ]
+   ],
+   "sha256": "319499d5ef05dcc000d59d2979550bdd3f41a02287d4cedbe68977371c038e12"
+  },
+  "nut-tilted": {
+   "kind": "solid",
+   "triangles": 812,
+   "faces": [
+    {
+     "family": "plane",
+     "triangles": [
+      0,
+      24
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      24,
+      168
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      168,
+      192
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      192,
+      336
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      336,
+      364
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      364,
+      388
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      388,
+      412
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      412,
+      436
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      436,
+      519
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      519,
+      602
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      602,
+      673
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      673,
+      744
+     ]
+    },
+    {
+     "family": "cylinder",
+     "triangles": [
+      744,
+      812
+     ],
+     "radius_mm": 3.4
+    }
+   ],
+   "volume_mm3": 698.276509548,
+   "bounds_mm": [
+    [
+     10.106698432139051,
+     -14.578907244920233,
+     16.63603605784535
+    ],
+    [
+     24.28720159758879,
+     0.261331914663792,
+     30.143376922675383
+    ]
+   ],
+   "sha256": "406c07f224104b33ab7536d932c63dd904ab6f5b69ef75f82fe5da1201ac1e44"
+  },
+  "nut-uneven": {
+   "kind": "solid",
+   "triangles": 824,
+   "faces": [
+    {
+     "family": "plane",
+     "triangles": [
+      0,
+      24
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      24,
+      168
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      168,
+      196
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      196,
+      344
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      344,
+      372
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      372,
+      396
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      396,
+      424
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      424,
+      448
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      448,
+      531
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      531,
+      614
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      614,
+      685
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      685,
+      756
+     ]
+    },
+    {
+     "family": "cylinder",
+     "triangles": [
+      756,
+      824
+     ],
+     "radius_mm": 3.4
+    }
+   ],
+   "volume_mm3": 719.082076616,
+   "bounds_mm": [
+    [
+     -7.358176860391667,
+     -7.255521838741467,
+     0.0
+    ],
+    [
+     7.4144671789779535,
+     7.320520299918593,
+     6.5
+    ]
+   ],
+   "sha256": "f33594c87930b5a0847bfc2a8de01b0f9eb5d1dea0e8f151b526035514e63ab0"
+  },
+  "nut-square": {
+   "kind": "solid",
+   "triangles": 870,
+   "faces": [
+    {
+     "family": "plane",
+     "triangles": [
+      0,
+      40
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      40,
+      208
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      208,
+      248
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      248,
+      414
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      414,
+      454
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      454,
+      494
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      494,
+      577
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      577,
+      660
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      660,
+      731
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      731,
+      802
+     ]
+    },
+    {
+     "family": "cylinder",
+     "triangles": [
+      802,
+      870
+     ],
+     "radius_mm": 3.4
+    }
+   ],
+   "volume_mm3": 810.74692115,
+   "bounds_mm": [
+    [
+     -8.116396994457524,
+     -8.11639699445752,
+     0.0
+    ],
+    [
+     8.116396994457522,
+     8.11639699445752,
+     6.5
+    ]
+   ],
+   "sha256": "4edba755a424c1b3dddc499dbf56006ecfd76f11a51101e12115116ff42c5e09"
+  },
+  "bolt": {
+   "kind": "solid",
+   "triangles": 538,
+   "faces": [
+    {
+     "family": "plane",
+     "triangles": [
+      0,
+      13
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      13,
+      56
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      56,
+      69
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      69,
+      213
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      213,
+      228
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      228,
+      241
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      241,
+      254
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      254,
+      267
+     ]
+    },
+    {
+     "family": "cylinder",
+     "triangles": [
+      267,
+      341
+     ],
+     "radius_mm": 4.0
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      341,
+      385
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      385,
+      507
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      507,
+      538
+     ]
+    }
+   ],
+   "volume_mm3": 1363.712100281,
+   "bounds_mm": [
+    [
+     -7.313186649522894,
+     -7.177596507673515,
+     0.0
+    ],
+    [
+     7.313186649522893,
+     7.177596507673515,
+     17.299999999999997
+    ]
+   ],
+   "sha256": "e2cd7859459d0e59a8b3bb9220d920821dfa58a2b712ee6fcbe0b86f8e970638"
+  },
+  "bolt-tilted": {
+   "kind": "solid",
+   "triangles": 538,
+   "faces": [
+    {
+     "family": "plane",
+     "triangles": [
+      0,
+      13
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      13,
+      56
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      56,
+      69
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      69,
+      213
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      213,
+      228
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      228,
+      241
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      241,
+      254
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      254,
+      267
+     ]
+    },
+    {
+     "family": "cylinder",
+     "triangles": [
+      267,
+      341
+     ],
+     "radius_mm": 4.0
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      341,
+      385
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      385,
+      507
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      507,
+      538
+     ]
+    }
+   ],
+   "volume_mm3": 1363.712100281,
+   "bounds_mm": [
+    [
+     12.641870031869646,
+     -15.103750067463064,
+     18.831206746880216
+    ],
+    [
+     31.548807502906524,
+     -0.29095471207858026,
+     38.04210317691181
+    ]
+   ],
+   "sha256": "c68a366932c8b095fdd46c5e0fd1204fc5e6ba34b8fc592f37518916371dbb7c"
+  },
+  "socket": {
+   "kind": "solid",
+   "triangles": 418,
+   "faces": [
+    {
+     "family": "cylinder",
+     "triangles": [
+      0,
+      94
+     ],
+     "radius_mm": 6.5
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      94,
+      176
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      176,
+      221
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      221,
+      353
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      353,
+      364
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      364,
+      374
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      374,
+      384
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      384,
+      394
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      394,
+      404
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      404,
+      414
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      414,
+      418
+     ]
+    }
+   ],
+   "volume_mm3": 933.799013185,
+   "bounds_mm": [
+    [
+     -6.5,
+     -6.5,
+     0.0
+    ],
+    [
+     6.5,
+     6.5,
+     8.0
+    ]
+   ],
+   "sha256": "ff1737d1d5224089163317600b4bc68f4d930310cb28faaca85c46ec87d3cecb"
+  },
+  "standoff": {
+   "kind": "solid",
+   "triangles": 492,
+   "faces": [
+    {
+     "family": "plane",
+     "triangles": [
+      0,
+      20
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      20,
+      118
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      118,
+      138
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      138,
+      236
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      236,
+      288
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      288,
+      308
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      308,
+      328
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      328,
+      348
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      348,
+      382
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      382,
+      416
+     ]
+    },
+    {
+     "family": "cylinder",
+     "triangles": [
+      416,
+      468
+     ],
+     "radius_mm": 1.2
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      468,
+      492
+     ]
+    }
+   ],
+   "volume_mm3": 765.059654192,
+   "bounds_mm": [
+    [
+     -4.500422553552551,
+     -4.416982466260624,
+     0.0
+    ],
+    [
+     4.50042255355255,
+     4.416982466260624,
+     13.999999999999996
+    ]
+   ],
+   "sha256": "97a19d4e1c9997955f9de942a73259a1e844ca43f29dfe1ecb4ea528c9566b87"
+  },
+  "nut-tapered": {
+   "kind": "refused",
+   "triangles": 812,
+   "faces": [
+    {
+     "family": "plane",
+     "triangles": [
+      0,
+      24
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      24,
+      168
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      168,
+      192
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      192,
+      336
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      336,
+      364
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      364,
+      388
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      388,
+      412
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      412,
+      436
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      436,
+      519
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      519,
+      602
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      602,
+      673
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      673,
+      744
+     ]
+    },
+    {
+     "family": "cylinder",
+     "triangles": [
+      744,
+      812
+     ],
+     "radius_mm": 3.4
+    }
+   ],
+   "sha256": "43071dca919baf755ab741c0609de6389c0be06f14a015c9e5a3f7b5d8d7874a"
+  },
+  "bolt-crowned": {
+   "kind": "refused",
+   "triangles": 538,
+   "faces": [
+    {
+     "family": "plane",
+     "triangles": [
+      0,
+      13
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      13,
+      56
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      56,
+      69
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      69,
+      213
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      213,
+      228
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      228,
+      241
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      241,
+      254
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      254,
+      267
+     ]
+    },
+    {
+     "family": "cylinder",
+     "triangles": [
+      267,
+      341
+     ],
+     "radius_mm": 4.0
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      341,
+      385
+     ]
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      385,
+      507
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      507,
+      538
+     ]
+    }
+   ],
+   "sha256": "116967e80bb37327905b351dd0eab88a64b9444ecf772d802fb368f354647625"
+  }
+ }
+}

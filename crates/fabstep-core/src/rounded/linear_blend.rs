@@ -738,10 +738,12 @@ pub(super) fn candidate(
         });
     }
     let model = RoundedModel {
+        trimmed_cones: vec![],
         revolved: RevolvedModel {
             mixed: MixedModel {
                 vertices,
                 planes,
+                hyperbolic_arcs: vec![],
                 elliptic_arcs: arcs,
                 arcs: vec![],
                 rings: vec![],

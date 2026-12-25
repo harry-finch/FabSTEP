@@ -4,9 +4,11 @@
 
 ## Version et validation courantes
 
+Sur `geometry/six-pans-chanfreines`, Auto reconstruit les chanfreins coniques coupés par des pans : écrous, têtes de vis, entretoises et empreintes à six pans (R-138). L’écrou du corpus public a les 13 faces de son STEP de référence aux deux densités, contre 231 et 379 auparavant ; les onze autres pièces sont inchangées. La bride et l’accouplement restent en partie facettisés. Essai utilisateur en A-152, résultats en [V-1296](docs/VALIDATION.md#v-1296--chanfreins-coupés-par-des-pans-r-138).
+
 Sur `geometry/conges-doubles`, Auto et Surfaces reconstruisent les parois cylindriques qui portent un congé à chaque bout : bossages, lamages, trous et arbres étagés (R-137). Le corpus public donne les mêmes faces qu’avant ; la bride y reste refusée, car ses congés s’écartent réellement de plus de 0,05 mm. Essai utilisateur en A-151, résultats en [V-1295](docs/VALIDATION.md#v-1295--parois-à-deux-congés-r-137).
 
-Sur `geometry/goupille-circlip`, dont la CI est verte, Auto reconstruit les circlips, les pièces inclinées (R-135) et les tubes percés d’un seul côté (R-136). Le circlip, la goupille et la poulie du corpus public ont les familles de faces de leur référence, aux deux densités. Les neuf autres pièces sont inchangées ; la bride, l’accouplement et l’écrou restent en partie facettisés. Essais utilisateur en A-149 et A-150, résultats en [V-1293](docs/VALIDATION.md#v-1293--circlips-et-pièces-inclinées-r-135) et [V-1294](docs/VALIDATION.md#v-1294--tube-percé-dun-seul-côté-r-136).
+Sur `geometry/goupille-circlip`, dont la CI est verte, Auto reconstruit les circlips, les pièces inclinées (R-135) et les tubes percés d’un seul côté (R-136). Le circlip, la goupille et la poulie du corpus public ont les familles de faces de leur référence, aux deux densités. Essais utilisateur en A-149 et A-150, résultats en [V-1293](docs/VALIDATION.md#v-1293--circlips-et-pièces-inclinées-r-135) et [V-1294](docs/VALIDATION.md#v-1294--tube-percé-dun-seul-côté-r-136).
 
 La CI macOS rend de nouveau un verdict complet : les quatre jobs sont verts sur `ci/duree-controle-macos` (R-134), `moteur` en 21 min 22 s.
 

@@ -211,6 +211,12 @@ Si Auto conserve uniquement des plans, `rounded/bored_prism.rs` peut encore dém
 
 Les coordonnées ajustées servent au contrôle de constructibilité des plans. Le rapport compte le déplacement maximal par rapport aux sommets source, le résidu radial, l’écart des cordes et la tolérance de soudage. Si la preuve échoue, Auto garde sa partition précédente. Le résultat utilise les faces planes, les anneaux et le cylindre existants. Les contrôles natifs de volume, de fidélité et de provenance s’appliquent avant export.
 
+## Chanfreins coniques coupés par des pans
+
+`trimmed_cone.rs` complète Auto pour les écrous, têtes de vis, entretoises et empreintes à pans. Un chanfrein est un cône complet entre un anneau plan et une suite fermée d’arcs d’hyperbole, un par pan parallèle à l’axe. Le modèle ajoute `RoundedModel.trimmed_cones` et `MixedModel.hyperbolic_arcs`. Chaque hyperbole se déduit du cône et du pan mesurés et doit passer par tous les sommets source de sa frontière. Les coins sont placés à l’intersection de leurs faces ; les déplacements sont comptés et inclus dans la borne. Un échec garde le résultat précédent.
+
+Côté natif, `trimmed_cone_build.hxx` construit la face depuis un coin et partage ses arêtes avec les pans. `trimmed_cone_verify.hxx` contrôle les hyperboles avant et après le STEP, calcule l’encombrement sur les arêtes et prouve sans danger les fausses auto-intersections d’OCCT aux extrémités d’un arc. Les jetons de provenance de ces cônes suivent ceux des cônes partiels, dans le même groupe. Domaine et limites : [ADR-0051](docs/adr/0051-conical-chamfers-cut-by-flat-sides.md).
+
 ## Raccords ouverts cylindre–chanfrein
 
 `partial/chain.rs` complète Auto par une preuve conjointe de bandes semi-circulaires cylindriques et coniques entre supports plans. Les arcs intermédiaires sont communs aux deux surfaces voisines ; chaque triangle et chaque génératrice source restent attribués. Le précontrôle porte sur tous les contours des supports, y compris les trous circulaires déjà reconstruits. Les cônes partiels s’ajoutent à `RoundedModel` sans remplacer les modèles historiques ; leur groupe de jetons suit les six groupes existants dans la construction native suivie. Les contrôles de réimport et d’audit restent inchangés. Le guidage et la sélection Auto étendent une bande à ses surfaces dépendantes. Périmètre, compatibilité et budgets : [ADR-0030](docs/adr/0030-open-cylinder-conical-chains.md).

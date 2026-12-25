@@ -264,12 +264,26 @@ pub struct EllipticArc {
     pub sweep_rad: f64,
     pub vertices: [usize; 2],
 }
+/// A trimmed branch of a hyperbola, at parameter t:
+/// center + major·cosh(t)·major_direction + minor·sinh(t)·(axis × major_direction).
+/// Oriented by increasing parameter; both endpoint ids refer to the mesh.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HyperbolicArc {
+    pub center: [f64; 3],
+    pub axis: [f64; 3],
+    pub major_direction: [f64; 3],
+    pub major_mm: f64,
+    pub minor_mm: f64,
+    pub parameters: [f64; 2],
+    pub vertices: [usize; 2],
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum MixedSegment {
     Line { vertices: [usize; 2] },
     Arc { arc: usize, reversed: bool },
     EllipticArc { arc: usize, reversed: bool },
+    HyperbolicArc { arc: usize, reversed: bool },
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MixedPartialCylinder {
@@ -307,6 +321,8 @@ pub struct MixedModel {
     pub arcs: Vec<CircularArc>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub elliptic_arcs: Vec<EllipticArc>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hyperbolic_arcs: Vec<HyperbolicArc>,
     #[serde(default)]
     pub partial_cylinders: Vec<MixedPartialCylinder>,
 }
@@ -394,6 +410,17 @@ pub struct MixedTorus {
 pub struct MixedPartialCone {
     /// Shared source arcs ordered positively along their common axis.
     pub arcs: [usize; 2],
+    pub inner: bool,
+}
+
+/// Complete turn of a cone between one circle and flat faces parallel to its
+/// axis. The axis runs from the apex to the ring center. Hyperbolic arcs form a
+/// closed chain by increasing azimuth around it, one per flat face.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TrimmedCone {
+    pub apex: [f64; 3],
+    pub ring: usize,
+    pub arcs: Vec<usize>,
     pub inner: bool,
 }
 
@@ -558,6 +585,8 @@ pub struct RoundedModel {
     #[serde(default)]
     pub partial_cones: Vec<MixedPartialCone>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trimmed_cones: Vec<TrimmedCone>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub octants: Vec<MixedSphericalOctant>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub linear_blend: Option<Box<LinearBlends>>,
@@ -612,6 +641,9 @@ pub enum RoundedFaceRef {
         index: usize,
     },
     PartialCone {
+        index: usize,
+    },
+    TrimmedCone {
         index: usize,
     },
     Plane {
@@ -704,6 +736,7 @@ pub use cubic_prism::{recognize_cubic_prism, CubicPrism, CubicPrismRecognition};
 mod residual_supports;
 mod revolved;
 mod rounded;
+mod trimmed_cone;
 pub use complete_sphere::recognize_complete_sphere;
 pub use complete_torus::recognize_complete_torus;
 mod automatic;

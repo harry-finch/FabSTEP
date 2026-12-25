@@ -336,7 +336,7 @@ fn rounded_face_counts(model: &fabstep_core::RoundedModel) -> [usize; 12] {
         model.revolved.cones.len(),
         model.spheres.len(),
         model.tori.len(),
-        model.partial_cones.len(),
+        model.partial_cones.len() + model.trimmed_cones.len(),
         model.octants.len(),
         model.linear_blend.as_ref().map_or(0, |b| b.iter().count()),
         model

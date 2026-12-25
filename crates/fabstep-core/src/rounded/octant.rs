@@ -594,6 +594,7 @@ pub(super) fn candidate(
     prove_triangles(a, &f, &local, &owners, &bound, o, &mut proof, work)?;
     let planes = planes(s, &f, edges, &owners, &bound, work)?;
     let model = RoundedModel {
+        trimmed_cones: vec![],
         revolved: RevolvedModel {
             mixed: MixedModel {
                 vertices: a.mesh.vertices.clone(),
@@ -602,6 +603,7 @@ pub(super) fn candidate(
                 cylinders: vec![],
                 arcs: bound.arcs,
                 elliptic_arcs: vec![],
+                hyperbolic_arcs: vec![],
                 partial_cylinders: (0..3)
                     .map(|i| MixedPartialCylinder {
                         elliptic_start: false,

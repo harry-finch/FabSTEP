@@ -17,7 +17,7 @@ use fabstep_core::{
     AnalyticExtrusion, FabError, Mesh, MixedCone, MixedLoop, MixedModel, MixedPartialCone,
     MixedSegment, MixedSphere, MixedSphericalOctant, MixedTorus, PlanarFaceProfile, PlanarModel,
     PlanarProfileLoop, ProfileFrame, ProfileLoop, ProfileSegment, RevolvedModel, RoundedBoxModel,
-    RoundedModel,
+    RoundedModel, TrimmedCone,
 };
 
 const MAX_RESULT_FACES: usize = 100_000;
@@ -309,6 +309,35 @@ struct NativeLinearBlend {
 }
 
 #[repr(C)]
+struct NativeHyperbolicArc {
+    center: [f64; 3],
+    axis: [f64; 3],
+    major_direction: [f64; 3],
+    major: f64,
+    minor: f64,
+    parameters: [f64; 2],
+    vertices: [usize; 2],
+}
+
+#[repr(C)]
+struct NativeTrimmedCone {
+    apex: [f64; 3],
+    ring: usize,
+    first_arc: usize,
+    arc_count: usize,
+    inner: i32,
+}
+
+#[repr(C)]
+struct NativeTrimmedCones {
+    cones: *const NativeTrimmedCone,
+    cone_count: usize,
+    arcs: *const NativeHyperbolicArc,
+    arc_count: usize,
+    tokens: *const usize,
+}
+
+#[repr(C)]
 struct NativeOctant {
     center: [f64; 3],
     radius: f64,
@@ -499,6 +528,42 @@ unsafe extern "C" {
         torus_count: usize,
         partial_cones: *const NativeMixedCylinder,
         partial_cone_count: usize,
+        output: *mut NativeStep,
+        error: *mut c_char,
+        error_capacity: usize,
+    ) -> i32;
+    fn fabstep_build_trimmed_cone_step(
+        points: *const f64,
+        point_count: usize,
+        rings: *const NativeMixedRing,
+        ring_count: usize,
+        normals: *const f64,
+        plane_count: usize,
+        plane_loops: *const usize,
+        loops: *const NativeMixedLoop,
+        segments: *const NativeMixedSegment,
+        cylinders: *const NativeMixedCylinder,
+        cylinder_count: usize,
+        arcs: *const NativeMixedArc,
+        arc_count: usize,
+        partial: *const NativeMixedCylinder,
+        partial_count: usize,
+        cones: *const NativeMixedCylinder,
+        cone_count: usize,
+        spheres: *const NativeSphere,
+        sphere_count: usize,
+        tori: *const NativeTorus,
+        torus_count: usize,
+        plane_tokens: *const usize,
+        cylinder_tokens: *const usize,
+        partial_tokens: *const usize,
+        cone_tokens: *const usize,
+        sphere_tokens: *const usize,
+        torus_tokens: *const usize,
+        partial_cones: *const NativeMixedCylinder,
+        partial_cone_count: usize,
+        partial_cone_tokens: *const usize,
+        trimmed: *const NativeTrimmedCones,
         output: *mut NativeStep,
         error: *mut c_char,
         error_capacity: usize,
@@ -1200,6 +1265,7 @@ pub fn build_mixed_step_with_provenance(
         &[],
         &[],
         &[],
+        &[],
         Some(SurfaceTokens {
             planes: plane_tokens,
             cylinders: cylinder_tokens,
@@ -1263,6 +1329,7 @@ pub fn build_revolved_step_with_provenance(
         &[],
         &[],
         &[],
+        &[],
         Some(SurfaceTokens {
             planes: plane_tokens,
             cylinders: cylinder_tokens,
@@ -1280,6 +1347,7 @@ fn has_no_boundary_surfaces(model: &RevolvedModel) -> bool {
         && mixed.cylinders.is_empty()
         && mixed.arcs.is_empty()
         && mixed.elliptic_arcs.is_empty()
+        && mixed.hyperbolic_arcs.is_empty()
         && mixed.partial_cylinders.is_empty()
         && model.cones.is_empty()
 }
@@ -1589,7 +1657,7 @@ pub fn build_rounded_step_with_token_groups(
         model.revolved.cones.len(),
         model.spheres.len(),
         model.tori.len(),
-        model.partial_cones.len(),
+        model.partial_cones.len() + model.trimmed_cones.len(),
         model.octants.len(),
         model.linear_blend.as_ref().map_or(0, |b| b.iter().count()),
         model
@@ -1653,6 +1721,7 @@ mod oblique_pocket;
 pub use oblique_lip::build_oblique_lip;
 mod stock_fillet;
 mod torus_sector;
+mod trimmed_cone;
 pub use cubic_prism::build_cubic_prism;
 mod unequal_pocket;
 
@@ -1660,6 +1729,9 @@ fn build_rounded_step_impl(
     model: &RoundedModel,
     tokens: Option<SurfaceTokens<'_>>,
 ) -> Result<ValidatedStep, FabError> {
+    if !model.trimmed_cones.is_empty() && !trimmed_cone::admits(model) {
+        return Err(trimmed_cone::invalid());
+    }
     if !model.octants.is_empty() && model.revolved.mixed.planes.len() == 3 {
         return cut_octant::build(model, tokens);
     }
@@ -1802,6 +1874,7 @@ fn build_rounded_step_impl(
         &model.spheres,
         &model.tori,
         &model.partial_cones,
+        &model.trimmed_cones,
         &model.octants,
         tokens,
     )
@@ -2450,7 +2523,9 @@ fn build_linear_blend(
                         arc,
                     });
                 }
-                MixedSegment::Arc { .. } => return Err(invalid()),
+                MixedSegment::Arc { .. } | MixedSegment::HyperbolicArc { .. } => {
+                    return Err(invalid())
+                }
             }
         }
         let path = &segments[start..];
@@ -2498,15 +2573,17 @@ fn build_surface_step(
     spheres: &[MixedSphere],
     tori: &[MixedTorus],
 ) -> Result<ValidatedStep, FabError> {
-    build_surface_step_with_tokens(model, cones, spheres, tori, &[], &[], None)
+    build_surface_step_with_tokens(model, cones, spheres, tori, &[], &[], &[], None)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn build_surface_step_with_tokens(
     model: &MixedModel,
     cones: &[MixedCone],
     spheres: &[MixedSphere],
     tori: &[MixedTorus],
     partial_cones: &[MixedPartialCone],
+    trimmed_cones: &[TrimmedCone],
     octants: &[MixedSphericalOctant],
     tokens: Option<SurfaceTokens<'_>>,
 ) -> Result<ValidatedStep, FabError> {
@@ -2519,6 +2596,7 @@ fn build_surface_step_with_tokens(
             || !spheres.is_empty()
             || !tori.is_empty()
             || !partial_cones.is_empty()
+            || !trimmed_cones.is_empty()
             || !octants.is_empty()
         {
             return Err(oblique_pocket::invalid());
@@ -2549,6 +2627,7 @@ fn build_surface_step_with_tokens(
         spheres.len(),
         tori.len(),
         partial_cones.len(),
+        trimmed_cones.len(),
         octants.len(),
     ];
     if counts
@@ -2563,8 +2642,11 @@ fn build_surface_step_with_tokens(
         ));
     }
     let invalid = |message| FabError::new("cad.invalid_model", message);
-    let legacy =
-        cones.is_empty() && spheres.is_empty() && tori.is_empty() && partial_cones.is_empty();
+    let legacy = cones.is_empty()
+        && spheres.is_empty()
+        && tori.is_empty()
+        && partial_cones.is_empty()
+        && trimmed_cones.is_empty();
     if !model.elliptic_arcs.is_empty()
         || model.planes.is_empty()
         || (model.cylinders.is_empty() && model.partial_cylinders.is_empty() && legacy)
@@ -2697,6 +2779,7 @@ fn build_surface_step_with_tokens(
         });
     }
 
+    let trims = trimmed_cone::Trims::new(model, trimmed_cones, &rings, &mut ring_walls)?;
     let mut arcs = Vec::with_capacity(model.arcs.len());
     for arc in &model.arcs {
         if arc.center.iter().any(|v| !v.is_finite())
@@ -2783,6 +2866,7 @@ fn build_surface_step_with_tokens(
             && spheres.is_empty()
             && tori.is_empty()
             && partial_cones.is_empty()
+            && trimmed_cones.is_empty()
             && !o.inner
             && partial.iter().all(|c| c.inner == 0) =>
         {
@@ -2830,6 +2914,7 @@ fn build_surface_step_with_tokens(
 
     let mut ring_planes = vec![false; rings.len()];
     let mut arc_planes = vec![false; arcs.len()];
+    let mut trim_planes = vec![false; trims.arcs.len()];
     let mut normals = Vec::with_capacity(model.planes.len());
     let mut plane_loops = vec![0];
     let mut loops = Vec::new();
@@ -2926,6 +3011,15 @@ fn build_surface_step_with_tokens(
                                 let vertices = if reversed { [b, a] } else { [a, b] };
                                 segments.push(NativeMixedSegment { vertices, arc });
                             }
+                            MixedSegment::HyperbolicArc { arc, reversed } => {
+                                let (slot, vertices, area) =
+                                    trims.side(arc, reversed, plane.normal, &mut trim_planes)?;
+                                area_adjustment += area;
+                                segments.push(NativeMixedSegment {
+                                    vertices,
+                                    arc: arcs.len() + slot,
+                                });
+                            }
                         }
                     }
                 }
@@ -2958,6 +3052,9 @@ fn build_surface_step_with_tokens(
             });
         }
         plane_loops.push(loops.len());
+    }
+    if trim_planes.contains(&false) || trimmed_cones.iter().any(|c| !ring_planes[c.ring]) {
+        return Err(trimmed_cone::invalid());
     }
     if rings
         .iter()
@@ -3002,6 +3099,57 @@ fn build_surface_step_with_tokens(
                 tokens.map_or(std::ptr::null(), |t| t.planes.as_ptr()),
                 tokens.map_or(std::ptr::null(), |t| t.partial.as_ptr()),
                 tokens.map_or(std::ptr::null(), |t| t.octants.as_ptr()),
+                output,
+                error,
+                capacity,
+            );
+        }
+        if !trimmed_cones.is_empty() {
+            let list = |select: fn(&SurfaceTokens<'_>) -> *const usize| {
+                tokens.as_ref().map_or(std::ptr::null(), select)
+            };
+            let chamfers = NativeTrimmedCones {
+                cones: trims.cones.as_ptr(),
+                cone_count: trims.cones.len(),
+                arcs: trims.arcs.as_ptr(),
+                arc_count: trims.arcs.len(),
+                // Trimmed cones follow the partial cones in their token group.
+                tokens: tokens.as_ref().map_or(std::ptr::null(), |t| {
+                    t.partial_cones[partial_cones.len()..].as_ptr()
+                }),
+            };
+            return fabstep_build_trimmed_cone_step(
+                model.vertices.as_ptr().cast(),
+                model.vertices.len(),
+                rings.as_ptr(),
+                rings.len(),
+                normals.as_ptr().cast(),
+                normals.len(),
+                plane_loops.as_ptr(),
+                loops.as_ptr(),
+                segments.as_ptr(),
+                cylinders.as_ptr(),
+                cylinders.len(),
+                arcs.as_ptr(),
+                arcs.len(),
+                partial.as_ptr(),
+                partial.len(),
+                native_cones.as_ptr(),
+                native_cones.len(),
+                native_spheres.as_ptr(),
+                native_spheres.len(),
+                native_tori.as_ptr(),
+                native_tori.len(),
+                list(|t| t.planes.as_ptr()),
+                list(|t| t.cylinders.as_ptr()),
+                list(|t| t.partial.as_ptr()),
+                list(|t| t.cones.as_ptr()),
+                list(|t| t.spheres.as_ptr()),
+                list(|t| t.tori.as_ptr()),
+                native_partial_cones.as_ptr(),
+                native_partial_cones.len(),
+                list(|t| t.partial_cones.as_ptr()),
+                &chamfers,
                 output,
                 error,
                 capacity,
@@ -4358,6 +4506,7 @@ mod tests {
     fn planar_profile_retains_long_arc_sweep_without_shortening() {
         let model = MixedModel {
             elliptic_arcs: vec![],
+            hyperbolic_arcs: vec![],
             vertices: vec![[2., 0., 0.], [0., -2., 0.], [2., 0., 5.], [0., -2., 5.]],
             rings: vec![],
             cylinders: vec![],
@@ -5113,6 +5262,7 @@ mod tests {
         let base = box_model();
         MixedModel {
             elliptic_arcs: vec![],
+            hyperbolic_arcs: vec![],
             vertices: base.vertices,
             rings: vec![],
             planes: base
@@ -5401,6 +5551,7 @@ mod tests {
         RevolvedModel {
             mixed: MixedModel {
                 elliptic_arcs: vec![],
+                hyperbolic_arcs: vec![],
                 vertices: vec![],
                 rings: rings
                     .map(|(radius_mm, z)| CircularRing {
@@ -5598,6 +5749,7 @@ mod tests {
         revolved.cones.clear();
         revolved.mixed.rings[1].center[2] = height;
         RoundedModel {
+            trimmed_cones: vec![],
             smooth_revolution: None,
             unequal_pocket: None,
             torus_sectors: vec![],
@@ -5623,6 +5775,7 @@ mod tests {
 
     fn complete_sphere_model(center: [f64; 3], radius_mm: f64) -> RoundedModel {
         RoundedModel {
+            trimmed_cones: vec![],
             smooth_revolution: None,
             unequal_pocket: None,
             torus_sectors: vec![],
@@ -5634,6 +5787,7 @@ mod tests {
             revolved: RevolvedModel {
                 mixed: MixedModel {
                     elliptic_arcs: vec![],
+                    hyperbolic_arcs: vec![],
                     vertices: vec![],
                     rings: vec![],
                     planes: vec![],
@@ -5992,6 +6146,7 @@ mod tests {
     #[test]
     fn rounded_provenance_tracks_all_surface_families_and_partial_cylinders() {
         let partial = RoundedModel {
+            trimmed_cones: vec![],
             smooth_revolution: None,
             unequal_pocket: None,
             torus_sectors: vec![],
@@ -6089,6 +6244,7 @@ mod tests {
             );
         }
         let partial = RoundedModel {
+            trimmed_cones: vec![],
             smooth_revolution: None,
             unequal_pocket: None,
             torus_sectors: vec![],
@@ -6154,6 +6310,7 @@ mod tests {
             inner: false,
         });
         let mut model = RoundedModel {
+            trimmed_cones: vec![],
             smooth_revolution: None,
             unequal_pocket: None,
             torus_sectors: vec![],
@@ -6265,6 +6422,7 @@ mod tests {
             inner: false,
         });
         RoundedModel {
+            trimmed_cones: vec![],
             smooth_revolution: None,
             unequal_pocket: None,
             torus_sectors: vec![],
@@ -6656,6 +6814,7 @@ mod tests {
         }
         MixedModel {
             elliptic_arcs: vec![],
+            hyperbolic_arcs: vec![],
             vertices,
             rings: vec![],
             planes,
@@ -6699,6 +6858,7 @@ mod tests {
         .collect();
         MixedModel {
             elliptic_arcs: vec![],
+            hyperbolic_arcs: vec![],
             vertices: vec![[0., -y, 0.], [0., y, 0.], [0., -y, 7.], [0., y, 7.]],
             rings: vec![],
             cylinders: vec![],
@@ -7005,12 +7165,14 @@ mod tests {
             },
         ];
         RoundedModel {
+            trimmed_cones: vec![],
             smooth_revolution: None,
             unequal_pocket: None,
             torus_sectors: vec![],
             revolved: RevolvedModel {
                 mixed: MixedModel {
                     elliptic_arcs: vec![],
+                    hyperbolic_arcs: vec![],
                     vertices,
                     rings: vec![],
                     planes,
@@ -7117,12 +7279,14 @@ mod tests {
             });
         }
         RoundedModel {
+            trimmed_cones: vec![],
             smooth_revolution: None,
             unequal_pocket: None,
             torus_sectors: vec![],
             revolved: RevolvedModel {
                 mixed: MixedModel {
                     elliptic_arcs: vec![],
+                    hyperbolic_arcs: vec![],
                     vertices,
                     rings: vec![],
                     planes,
@@ -7218,6 +7382,7 @@ mod tests {
             .collect();
         let q = (1. + 2. * slope * slope).sqrt();
         RoundedModel {
+            trimmed_cones: vec![],
             smooth_revolution: None,
             unequal_pocket: None,
             torus_sectors: vec![],
@@ -7226,6 +7391,7 @@ mod tests {
                     vertices,
                     planes,
                     elliptic_arcs: arcs,
+                    hyperbolic_arcs: vec![],
                     rings: vec![],
                     arcs: vec![],
                     cylinders: vec![],

@@ -268,6 +268,24 @@ test('torus sector owners use their own index range independently of full tori',
   assert.deepEqual(attributions([body])[0].families,['torus','torus']);
 });
 
+test('trimmed cones use their own index range independently of full cones', () => {
+  const body = {
+    id:'stl/component/0',analysis:{mesh:{triangles:[[0,1,2],[2,3,0]]}},
+    rounded_recognition:{
+      model:{revolved:{mixed:{planes:[],cylinders:[],partial_cylinders:[]},cones:[{}]},
+        trimmed_cones:[{},{}],spheres:[],tori:[]},
+      triangle_faces:[{kind:'cone',index:0},{kind:'trimmed_cone',index:1}]
+    }
+  } as unknown as BodyResult;
+  assert.deepEqual(attributions([body])[0].families,['cone','trimmed_cone']);
+  body.rounded_recognition!.triangle_faces[1].index=2;
+  assert.equal(attributions([body])[0].families,null);
+  // Reports written before this family existed have no such list.
+  delete body.rounded_recognition!.model.trimmed_cones;
+  body.rounded_recognition!.triangle_faces[1]={kind:'trimmed_cone',index:0};
+  assert.equal(attributions([body])[0].families,null);
+});
+
 test('both bounded cylinders in an unequal pocket have selectable source owners', () => {
   const body = {
     id:'pocket',analysis:{ mesh:{ triangles:[[0,1,2],[1,2,3]] } },

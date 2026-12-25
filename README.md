@@ -49,7 +49,7 @@ In **Auto** mode, FabSTEP analyzes the mesh and reconstructs every provable surf
 
 - **Planes** — including recovery of planes fragmented by `f32` STL quantization, using large-area seeding and read-only Taubin normal stabilization without moving source vertices.
 - **Cylinders & Open Arcs** — through-holes, blind holes with flat bottoms, bosses, open notches, narrow cylindrical bands (`15°–30°`), inclined plate holes, retaining rings, shafts with transversal bores, and tubes pierced on one side.
-- **Cones & Conical Chains** — chamfers, countersinks, frustums, alternating or same-sign chains of 2 to 8 cones (with or without cylindrical lands), and open cylinder–chamfer transitions.
+- **Cones & Conical Chains** — chamfers, countersinks, frustums, alternating or same-sign chains of 2 to 8 cones (with or without cylindrical lands), and open cylinder–chamfer transitions. In Auto, chamfers cut by flat sides: nuts, hexagonal bolt heads, hexagonal recesses.
 - **Spheres & Tori** — full spheres, spherical caps, pole-less spherical zones, cut spherical octants, full tori, toroidal fillets (including arcs > 90°), pulley grooves, and oblique toroidal/conical/spherical cuts.
 - **Advanced Mechanical Features** — intersecting cross-drills (orthogonal, offset, or oblique), variable-radius linear fillets, pocket fillets (stops, corners, U-chains, closed loops, unequal radii), 3-radius unequal corners, curved-edge rolling-bore lips, cubic and returning-axis revolutions, freeform cubic extrusions, uniform rounded boxes, and explicit bicubic height patches.
 

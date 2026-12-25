@@ -24,8 +24,8 @@ Le rejeu V-1287 de Flansch a atteint le plafond de trente minutes. Avant un nouv
    Reconnaître une goupille creuse dont une seule paroi est percée : deux plans et trois cylindres, avec preuve des deux bouches du perçage.
 6. **[R-137 Reconstruire les parois à deux congés](roadmap/items/R-137-reconstruire-les-parois-a-deux-conges.md)** · À tester · jalon post-v1
    Bossages avec congé en pied et arrondi en tête, lamages et trous arrondis des deux côtés retrouvent leurs vraies faces au lieu de milliers de facettes.
-7. **[R-138 Reconstruire les six-pans chanfreinés](roadmap/items/R-138-reconstruire-les-six-pans-chanfreines.md)** · Idée · jalon post-v1
-   Écrous et têtes de vis : représenter le chanfrein conique coupé par les pans, aujourd’hui laissé en facettes.
+7. **[R-138 Reconstruire les six-pans chanfreinés](roadmap/items/R-138-reconstruire-les-six-pans-chanfreines.md)** · À tester · jalon post-v1
+   Écrous, têtes de vis et empreintes à pans : le chanfrein conique coupé par les pans devient une vraie face au lieu de facettes.
 8. **[R-021 Étudier la réutilisation entre instances 3MF](roadmap/items/R-021-etudier-la-reutilisation-entre-instances-3mf.md)** · Idée · jalon audit
    AUD-006 — Démontrer un gain sur plusieurs instances ; établir un contrat tenant compte des transformations, de l’arrondi, du soudage et de la provenance avant tout cache
 9. **[R-055 3MF Production — références multi-modèles](roadmap/items/R-055-3mf-production-references-multi-modeles.md)** · Idée · jalon post-v1
@@ -42,6 +42,7 @@ Le rejeu V-1287 de Flansch a atteint le plafond de trente minutes. Avant un nouv
 - [ ] [A-149](roadmap/actions/A-149-controler-le-circlip-et-la-poulie-dans-fusion.md) Contrôler le circlip et la poulie dans Fusion (tester, R-135)
 - [ ] [A-150](roadmap/actions/A-150-controler-la-goupille-creuse-dans-fusion.md) Contrôler la goupille creuse dans Fusion (tester, R-136)
 - [ ] [A-151](roadmap/actions/A-151-controler-les-parois-a-deux-conges-dans-fusion.md) Contrôler les parois à deux congés dans Fusion (tester, R-137)
+- [ ] [A-152](roadmap/actions/A-152-controler-l-ecrou-et-la-vis-dans-fusion.md) Contrôler l’écrou et la vis dans Fusion (tester, R-138)
 
 ## Livré
 

@@ -329,6 +329,7 @@ impl Chart {
             })
             .collect();
         RoundedModel {
+            trimmed_cones: vec![],
             drilled_shaft: None,
             revolved: RevolvedModel {
                 mixed: MixedModel {
@@ -339,6 +340,7 @@ impl Chart {
                     cylinders: vec![],
                     partial_cylinders: vec![],
                     elliptic_arcs: vec![],
+                    hyperbolic_arcs: vec![],
                 },
                 cones: vec![],
             },

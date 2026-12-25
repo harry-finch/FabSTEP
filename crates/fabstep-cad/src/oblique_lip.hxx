@@ -111,14 +111,15 @@ void same(const Frame &a, const Frame &b, Status stage) {
        stage, "Les supports de la lèvre ont changé.");
 }
 
-void check_trace(const TopoDS_Face &face, const TopoDS_Edge &edge, Status s) {
+void check_trace(const TopoDS_Face &face, const TopoDS_Edge &edge, Status s,
+                 int max_poles = 256) {
   const BRepAdaptor_Curve c(edge);
   const BRepAdaptor_Curve2d pc(edge, face);
   need(std::abs(pc.FirstParameter() - c.FirstParameter()) < 1e-9 &&
            std::abs(pc.LastParameter() - c.LastParameter()) < 1e-9,
        s, "Paramètres d’arête et de tracé incohérents.");
   if (pc.GetType() == GeomAbs_BSplineCurve)
-    need(pc.Degree() <= 8 && pc.NbPoles() <= 256 && !pc.IsRational(), s,
+    need(pc.Degree() <= 8 && pc.NbPoles() <= max_poles && !pc.IsRational(), s,
          "Tracé spline de lèvre hors budget.");
   BRepLib_CheckCurveOnSurface distance(edge, face);
   distance.Perform();

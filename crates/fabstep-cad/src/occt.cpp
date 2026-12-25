@@ -73,6 +73,10 @@ extern "C" void fabstep_prepare_isolated_atlas_checks() noexcept {
 #include <Geom2d_Curve.hxx>
 #include <Geom2d_BSplineCurve.hxx>
 #include <Geom2d_Line.hxx>
+#include <Geom_ConicalSurface.hxx>
+#include <Geom_Line.hxx>
+#include <Geom_Hyperbola.hxx>
+#include <gp_Hypr.hxx>
 #include <IMeshData_Status.hxx>
 #include <Message.hxx>
 #include <Message_Messenger.hxx>
@@ -313,6 +317,25 @@ struct LinearBlendData {
   size_t arcs[2], rails[2][2];
 };
 
+struct HyperbolicArcData {
+  double center[3], axis[3], major_direction[3], major, minor, parameters[2];
+  size_t vertices[2];
+};
+
+struct TrimmedConeData {
+  double apex[3];
+  size_t ring, first_arc, arc_count;
+  std::int32_t inner;
+};
+
+struct TrimmedConesData {
+  const TrimmedConeData* cones;
+  size_t cone_count;
+  const HyperbolicArcData* arcs;
+  size_t arc_count;
+  const size_t* tokens;
+};
+
 struct MixedSegmentData {
   size_t vertices[2];
   size_t arc; // SIZE_MAX identifies a line.
@@ -360,6 +383,7 @@ struct SurfaceCounts {
   size_t elliptic_cylinders = 0;
   size_t height_patches = 0;
   size_t cubic_prisms = 0;
+  size_t trimmed_cones = 0;
 };
 
 constexpr SurfaceCounts trihedral_surfaces{6, 3, 3, 0, 1, 0, 1};
@@ -952,14 +976,14 @@ gp_Pnt ellipse_at(const EllipticArcData& arc, double parameter) {
 // the STEP pcurve. OCCT estimates its maximum 3D deviation numerically.
 void set_elliptic_pcurve(const TopoDS_Face& face, const TopoDS_Edge& edge,
                          const gp_Ax3& frame, double axial_scale, double reference,
-                         double cylinder_amplitude = 0.) {
+                         double cylinder_amplitude = 0., int max_intervals = 128) {
   const CadFailure invalid{
       invalid_model, "La paramétrisation de l’ellipse de révolution dépasse la précision native."};
   const gp_Vec x(frame.XDirection()), y(frame.YDirection()), z(frame.Direction());
   const BRepAdaptor_Curve curve(edge);
   const double start = curve.FirstParameter(), end = curve.LastParameter(),
                period = 2. * std::acos(-1.);
-  for (int intervals = 8; intervals <= 128; intervals *= 2) {
+  for (int intervals = 8; intervals <= max_intervals; intervals *= 2) {
     const double step = (end - start) / intervals;
     // On a cylinder u is affine and v is a sinusoid with fourth derivative
     // bounded by cylinder_amplitude. Enforce the cubic Hermite remainder.
@@ -1121,10 +1145,12 @@ TopoDS_Face linear_blend_face(const LinearBlendData& blend, const EllipticArcDat
 }
 
 #include "oblique_pocket.hxx"
+#include "trimmed_cone_build.hxx"
 
 TopoDS_Wire segmented_wire(const gp_Pln& plane, const MixedSegmentData* segments, size_t count,
                            const MixedArcData* arcs, const std::vector<TopoDS_Edge>& shared_arcs,
-                           IndexedWires& wires, const EllipticArcData* ellipses = nullptr, size_t ellipse_start = 0) {
+                           IndexedWires& wires, const EllipticArcData* ellipses = nullptr, size_t ellipse_start = 0,
+                           const TrimmedConesData* trimmed = nullptr, size_t trim_start = 0) {
   BRepBuilderAPI_MakeWire wire;
   for (size_t i = 0; i < count; ++i) {
     const auto& segment = segments[i];
@@ -1135,7 +1161,11 @@ TopoDS_Wire segmented_wire(const gp_Pln& plane, const MixedSegmentData* segments
     } else {
       const auto& edge = shared_arcs[segment.arc];
       size_t start;
-      if (ellipses && segment.arc >= ellipse_start) {
+      if (trimmed && segment.arc >= trim_start) {
+        const auto& arc = trimmed->arcs[segment.arc - trim_start];
+        trimmed_cone::require_in_plane(plane, arc);
+        start = arc.vertices[0];
+      } else if (ellipses && segment.arc >= ellipse_start) {
         const auto ellipse = BRepAdaptor_Curve(edge).Ellipse();
         if (!plane.Axis().Direction().IsParallel(ellipse.Axis().Direction(), 1.e-8) ||
             plane.Distance(ellipse.Location()) > Precision::Confusion())
@@ -1252,7 +1282,8 @@ TopoDS_Solid build_mixed_solid(
     const size_t* partial_cone_tokens = nullptr,
     const SphericalOctantData* octant = nullptr, const size_t* octant_token = nullptr,
     const LinearBlendData* blend = nullptr, const EllipticArcData* ellipses = nullptr,
-    const size_t* blend_token = nullptr, bool pocket_walls = false, bool double_stop = false, size_t blend_count = 1) {
+    const size_t* blend_token = nullptr, bool pocket_walls = false, bool double_stop = false, size_t blend_count = 1,
+    const TrimmedConesData* trimmed = nullptr) {
   IndexedWires wires(points, point_count);
   BRepBuilderAPI_Sewing sewing(Precision::Confusion());
   sewing.SetMaxTolerance(Precision::Confusion());
@@ -1282,7 +1313,14 @@ TopoDS_Solid build_mixed_solid(
     sewing.Add(face);
     if (torus_tokens && labels) labels->push_back({face, torus_tokens[i]});
   }
-  std::vector<TopoDS_Edge> shared_arcs(blend ? 2*blend_count : arc_count + size_t(pocket_walls));
+  std::vector<TopoDS_Edge> shared_arcs(blend ? 2*blend_count : arc_count + size_t(pocket_walls) +
+                                       (trimmed ? trimmed->arc_count : 0));
+  for (size_t i = 0; trimmed && i < trimmed->cone_count; ++i) {
+    const auto face = trimmed_cone::build(trimmed->cones[i], trimmed->arcs, rings, points, wires,
+                                          rims, shared_arcs, arc_count);
+    sewing.Add(face);
+    if (labels && trimmed->tokens) labels->push_back({face, trimmed->tokens[i]});
+  }
   if (pocket_walls) {
     // For a U, build the central wall first. Each flank then binds the
     // same 3D elliptic edge and adds its own cylindrical p-curve.
@@ -1333,7 +1371,7 @@ TopoDS_Solid build_mixed_solid(
       const bool hole = j != first_loop;
       const TopoDS_Wire wire = loop.count == 0
           ? rim_wire(plane, rims[loop.start], hole)
-          : segmented_wire(plane, segments + loop.start, loop.count, arcs, shared_arcs, wires, ellipses, pocket_walls && !double_stop ? arc_count : 0);
+          : segmented_wire(plane, segments + loop.start, loop.count, arcs, shared_arcs, wires, ellipses, pocket_walls && !double_stop ? arc_count : 0, trimmed, arc_count);
       if (hole) {
         make_face.Add(wire);
       } else {
@@ -1521,6 +1559,7 @@ void check_edge_incidence(const TopoDS_Shape& shape, const TopTools_IndexedMapOf
 #include "rolling_bore_shape.hxx"
 #include "oblique_lip.hxx"
 #include "oblique_band.hxx"
+#include "trimmed_cone_verify.hxx"
 #include "smooth_revolution.hxx"
 #include "cubic_prism.hxx"
 #include "height_patch.hxx"
@@ -2138,6 +2177,9 @@ SolidMeasurement measure_solid(const TopoDS_Shape& shape, Status status,
     }
     pocket_network = joins == (pocket_cylinders == 4 ? 4 : 2);
   }
+  trimmed_cone::Proof trims;
+  if (!band && !atlas) trims = trimmed_cone::verify(shape, status);
+  found.trimmed_cones = static_cast<size_t>(trims.cones.Extent());
   bool cylinder_spline = false;
   for (int i = 1; i <= faces.Extent(); ++i) {
     const BRepAdaptor_Surface surface(TopoDS::Face(faces(i)));
@@ -2244,7 +2286,8 @@ SolidMeasurement measure_solid(const TopoDS_Shape& shape, Status status,
                    found.partial_conical != expected->partial_conical ||
                    found.linear_blends != expected->linear_blends ||
                    found.elliptic_cylinders != expected->elliptic_cylinders ||
-                   found.cubic_prisms != expected->cubic_prisms || found.height_patches != expected->height_patches || found.revolutions != expected->revolutions || found.cross_drills != expected->cross_drills)) {
+                   found.cubic_prisms != expected->cubic_prisms || found.height_patches != expected->height_patches || found.revolutions != expected->revolutions || found.cross_drills != expected->cross_drills ||
+                   found.trimmed_cones != expected->trimmed_cones)) {
     throw CadFailure{status, "Les types de surfaces diffèrent de la reconstruction."};
   }
   std::optional<SmoothRevolutionData> revolution;
@@ -2270,7 +2313,8 @@ SolidMeasurement measure_solid(const TopoDS_Shape& shape, Status status,
     }
   } else {
     BRepAlgoAPI_Check interference(shape, false, true);
-    if (interference.HasErrors() || !interference.IsValid())
+    if ((interference.HasErrors() || !interference.IsValid()) &&
+        trimmed_cone::interferes(interference, trims))
       throw CadFailure{status, "Le contrôle des auto-intersections du solide a échoué."};
   }
 
@@ -2312,7 +2356,8 @@ SolidMeasurement measure_solid(const TopoDS_Shape& shape, Status status,
     if(!std::isfinite(shaft->volume_low)||!std::isfinite(shaft->volume_high)||shaft->volume_low<=0.||
        volume<shaft->volume_low-guard || volume>shaft->volume_high+guard)
       throw CadFailure{status,"Le volume de l’arbre percé ne correspond pas à ses cylindres."};
-  } else if (found.linear_blends || found.cross_drills || found.elliptic_cylinders || unequal)
+  } else if (found.linear_blends || found.cross_drills || found.elliptic_cylinders || unequal ||
+             found.trimmed_cones)
     BRepGProp::VolumeProperties(shape, properties, 1.e-11, true);
   else if (atlas)
     BRepGProp::VolumeProperties(shape, properties, 1.e-10, true);
@@ -2325,7 +2370,9 @@ SolidMeasurement measure_solid(const TopoDS_Shape& shape, Status status,
   }
 
   Bnd_Box box;
-  BRepBndLib::AddOptimal(shape, box, false, false);
+  if (found.trimmed_cones) trimmed_cone::add_bounds(faces, trims, box);
+  else BRepBndLib::AddOptimal(shape, box, false, false);
+  if (band) trimmed_cone::add_hyperbolas(shape, box);
   box.Get(result.bounds[0], result.bounds[1], result.bounds[2],
           result.bounds[3], result.bounds[4], result.bounds[5]);
   for (size_t i = 0; i < 3; ++i) {
@@ -2936,7 +2983,7 @@ std::vector<RevolutionGrid> check_meshing_resolution(const TopoDS_Shape& shape, 
       break;
     }
   }
-  bool inspected_junctions=false;
+  bool inspected_junctions=false, inspected_trims=false;
   for (int i = 1; i <= edges.Extent(); ++i) {
     const auto edge = TopoDS::Edge(edges(i));
     if (BRep_Tool::Degenerated(edge)) {
@@ -2956,6 +3003,21 @@ std::vector<RevolutionGrid> check_meshing_resolution(const TopoDS_Shape& shape, 
       segments = std::ceil(std::abs(curve.LastParameter() - curve.FirstParameter()) / step);
     } else if (junctions.count(i)) {
       segments = junctions.at(i);
+    } else if (curve.GetType() == GeomAbs_Hyperbola) {
+      if (!inspected_trims) {
+        inspected_trims = true;
+        for (TopExp_Explorer it(shape,TopAbs_SOLID); it.More(); it.Next()) {
+          TopTools_IndexedMapOfShape faces;
+          TopExp::MapShapes(it.Current(),TopAbs_FACE,faces);
+          if (oblique_band::candidate(faces)) continue; // Certified above.
+          for (const auto& trim : trimmed_cone::verify(it.Current(),mesh_failed).trims)
+            junctions.emplace(edges.FindIndex(trim.edge),oblique_band::hyperbola_segments(trim.edge,deflection));
+        }
+      }
+      const auto hit = junctions.find(i);
+      if (hit == junctions.end())
+        throw CadFailure{mesh_failed,"Hyperbole sans certificat de chanfrein."};
+      segments = hit->second;
     } else if (curve.GetType() == GeomAbs_BSplineCurve) {
       if (!inspected_junctions) {
         inspected_junctions=true;
@@ -3860,6 +3922,7 @@ std::vector<SectionWire> section_wires(const TopoDS_Shape& section, const gp_Pln
 bool section_bounds_may_intersect(const TopoDS_Shape& shape, const gp_Pln& plane) {
   Bnd_Box bounds;
   BRepBndLib::AddOptimal(shape, bounds, false, true);
+  trimmed_cone::add_hyperbolas(shape, bounds);
   if (bounds.IsVoid() || bounds.IsOpen()) return true;
   double minimum[3], maximum[3];
   bounds.Get(minimum[0], minimum[1], minimum[2], maximum[0], maximum[1], maximum[2]);
@@ -4717,6 +4780,39 @@ extern "C" int fabstep_build_rounded_step_with_provenance(
       {plane_count, cylinder_count + partial_count, partial_count, cone_count + partial_cone_count,
        sphere_count, torus_count, 0, partial_cone_count},
       output, error, error_capacity, nullptr, &labels);
+}
+
+extern "C" int fabstep_build_trimmed_cone_step(
+    const double* points, size_t point_count, const MixedRingData* rings, size_t ring_count,
+    const double* normals, size_t plane_count, const size_t* plane_loops, const MixedLoopData* loops,
+    const MixedSegmentData* segments, const MixedCylinderData* cylinders, size_t cylinder_count,
+    const MixedArcData* arcs, size_t arc_count, const MixedCylinderData* partial, size_t partial_count,
+    const MixedCylinderData* cones, size_t cone_count,
+    const SphericalPatchData* spheres, size_t sphere_count,
+    const ToroidalPatchData* tori, size_t torus_count,
+    const size_t* plane_tokens, const size_t* cylinder_tokens, const size_t* partial_tokens,
+    const size_t* cone_tokens, const size_t* sphere_tokens, const size_t* torus_tokens,
+    const MixedCylinderData* partial_cones, size_t partial_cone_count,
+    const size_t* partial_cone_tokens, const TrimmedConesData* trimmed,
+    StepOutput* output, char* error, size_t error_capacity) noexcept {
+  FaceLabels labels;
+  SurfaceCounts expected{plane_count, cylinder_count + partial_count, partial_count,
+                         cone_count + partial_cone_count + trimmed->cone_count, sphere_count, torus_count,
+                         0, partial_cone_count};
+  expected.trimmed_cones = trimmed->cone_count;
+  FaceLabels* tracked = plane_tokens ? &labels : nullptr;
+  return validated_step(
+      [&] {
+        return build_mixed_solid(points, point_count, rings, ring_count, normals, plane_count,
+                                 plane_loops, loops, segments, cylinders, cylinder_count,
+                                 arcs, arc_count, partial, partial_count, cones, cone_count,
+                                 spheres, sphere_count, tori, torus_count,
+                                 plane_tokens, cylinder_tokens, tracked, cone_tokens,
+                                 sphere_tokens, torus_tokens, partial_tokens,
+                                 partial_cones, partial_cone_count, partial_cone_tokens,
+                                 nullptr, nullptr, nullptr, nullptr, nullptr, false, false, 1, trimmed);
+      },
+      expected, output, error, error_capacity, nullptr, tracked);
 }
 
 #include "cut_octant_build.hxx"
