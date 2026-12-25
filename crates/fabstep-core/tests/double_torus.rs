@@ -37,6 +37,8 @@ fn two_source_quarter_arcs_share_one_resolved_cylindrical_land() {
             "seam_noise",
             "dense",
             "binary",
+            "no_witness",
+            "one_witness",
         ] {
             let o = options(mode);
             let a = analyze_stl(&fixture(name), &o).unwrap();
@@ -96,18 +98,33 @@ fn two_source_quarter_arcs_share_one_resolved_cylindrical_land() {
 }
 
 #[test]
+fn the_same_fillets_close_a_through_cavity() {
+    for mode in [ReconstructionMode::Surfaces, ReconstructionMode::Auto] {
+        let o = options(mode);
+        let a = analyze_stl(&fixture("concave"), &o).unwrap();
+        let r = if mode == ReconstructionMode::Auto {
+            recognize_automatic(&a, &o)
+        } else {
+            recognize_rounded(&a, &o)
+        }
+        .unwrap();
+        assert_eq!((r.report.tori, r.report.cylinders), (2, 2));
+        assert!(r.model.tori.iter().all(|t| t.inner));
+        let volume = PI * 144. * 8.5 - nominal_volume(1.5);
+        assert!((r.report.expected_volume_mm3 - volume).abs() < volume * 1e-8);
+    }
+}
+
+#[test]
 fn ambiguous_or_non_circular_profiles_are_not_promoted_to_double_fillets() {
     let o = options(ReconstructionMode::Surfaces);
     for name in [
-        "no_witness",
-        "one_witness",
         "short_land",
         "no_land",
         "warped_arc",
         "tapered_land",
         "sparse_meridian",
         "sparse_azimuth",
-        "concave",
     ] {
         let a = analyze_stl(&fixture(name), &o).unwrap();
         let e = recognize_rounded(&a, &o).unwrap_err();
@@ -121,7 +138,7 @@ fn ambiguous_or_non_circular_profiles_are_not_promoted_to_double_fillets() {
             "{name}: {e}"
         );
     }
-    for name in ["no_witness", "warped_arc", "tapered_land"] {
+    for name in ["no_land", "warped_arc", "tapered_land"] {
         let o = options(ReconstructionMode::Auto);
         let a = analyze_stl(&fixture(name), &o).unwrap();
         let r = recognize_automatic(&a, &o).unwrap();

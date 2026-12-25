@@ -1,4 +1,4 @@
-"""Independent C2a profile: two exact quarter circles and one cylindrical land.
+"""Independent profile: two exact quarter circles and one cylindrical land.
 
 References are fixed by elementary integration, without recognition or CAD output.
 Only shared mesh/3MF serialization helpers are reused from existing generators.
@@ -121,13 +121,21 @@ def main():
     for name, kwargs in [("nominal", {}), ("equal_radii", dict(lower=2.)),
                          ("rotated", {}), ("irregular", dict(irregular=True)),
                          ("seam_noise", dict(seam_noise=True)),
-                         ("dense", dict(count=96, intervals=18))]:
+                         ("dense", dict(count=96, intervals=18)),
+                         ("no_witness", dict(witnesses=0)), ("one_witness", dict(witnesses=1))]:
         mesh = build(**kwargs)
         mesh.write(name, name == "rotated")
         cases[name] = reference(lower=kwargs.get("lower", LOWER), rotate=name == "rotated")
         cases[name]["triangles"] = len(mesh.faces)
         if name == "seam_noise":
             cases[name]["terminal_radial_noise_mm"] = [0.000003, -0.000003]
+    # The same wall bounds a through-cavity in a cylinder of radius 12.
+    cavity = build(cavity=True)
+    cavity.write("concave")
+    height = LOWER + LAND + UPPER
+    cases["concave"] = dict(faces=6, planes=2, cylinders=2, cones=0, spheres=0, tori=2,
+                            volume_mm3=math.pi * 144. * height - volume(), cavity=True,
+                            bounds_mm=[[-12., -12., 0.], [12., 12., height]], triangles=len(cavity.faces))
     nominal = build()
     with (ROOT / "binary.stl").open("wb") as out:
         out.write(bytes(80))
@@ -136,22 +144,18 @@ def main():
             out.write(struct.pack("<12fH", 0., 0., 0., *(x for vertex in face for x in nominal.vertices[vertex]), 0))
     cases["binary"] = dict(reference(), binary_f32=True, triangles=len(nominal.faces))
     obj = generate_m3.mesh_object(1, nominal.vertices, nominal.faces, "Two measured toroidal end fillets")
-    height = LOWER + LAND + UPPER
     generate_m3.write("instances", generate_m3.model([obj], [(1, None), (1, f"1 0 0 0 1 0 0 0 -1 24 0 {height}")]))
     cases["instances"] = dict(format="3mf", bodies=2, volume_mm3=2 * volume(),
                                body_bounds_mm=[[[-8., -8., 0.], [8., 8., height]], [[16., -8., 0.], [32., 8., height]]])
     generate_m3.write("touching", generate_m3.model([obj], [(1, None), (1, generate_m3.translate(16., 0., 0.))]))
     negatives = {}
     for name, kwargs, reason in [
-        ("no_witness", dict(witnesses=0), "No interior source ring on the central land"),
-        ("one_witness", dict(witnesses=1), "Only one interior source ring on the central land"),
         ("short_land", dict(land=0.00006), "Central land unresolved at the default source uncertainty"),
         ("no_land", dict(land=0.), "The two circular arcs meet without a cylindrical separator"),
         ("warped_arc", dict(warped=True), "Noncircular meridian with unchanged terminal circles"),
         ("tapered_land", dict(tapered=True), "Incompatible radii on the claimed common cylindrical land"),
         ("sparse_meridian", dict(intervals=2), "Only three distinct heights per quarter circle"),
         ("sparse_azimuth", dict(count=8), "Eight samples cannot establish the planar circular contours"),
-        ("concave", dict(cavity=True), "Two toroidal fillets bound a source through-cavity, outside the exterior C2a contract"),
     ]:
         mesh = build(**kwargs)
         mesh.write(name)
@@ -159,7 +163,7 @@ def main():
         negatives[name]["app_surfaces_error"] = "recognition.surface_unproven"
     for name, case in {**cases, **negatives}.items():
         case["sha256"] = hashlib.sha256((ROOT / (name + "." + case.get("format", "stl"))).read_bytes()).hexdigest()
-    (ROOT / "manifest.json").write_text(json.dumps(dict(unit="mm", construction="Full-azimuth exact quarter circles; R8 cylinder with two interior rings; elementary disk integral fixed before recognition", cases=cases, negative_cases=negatives, touching_error="cad.bodies_separation_budget", touching_refusal_scope="Source separation budget is exhausted before the geometric contact classification; the whole document is refused without partial export"), indent=2) + "\n")
+    (ROOT / "manifest.json").write_text(json.dumps(dict(unit="mm", construction="Full-azimuth exact quarter circles; R8 cylinder with two interior rings unless named otherwise; elementary disk integral fixed before recognition", cases=cases, negative_cases=negatives, touching_error="cad.bodies_separation_budget", touching_refusal_scope="Source separation budget is exhausted before the geometric contact classification; the whole document is refused without partial export"), indent=2) + "\n")
 
 
 if __name__ == "__main__":

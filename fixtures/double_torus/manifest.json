@@ -1,6 +1,6 @@
 {
   "unit": "mm",
-  "construction": "Full-azimuth exact quarter circles; R8 cylinder with two interior rings; elementary disk integral fixed before recognition",
+  "construction": "Full-azimuth exact quarter circles; R8 cylinder with two interior rings unless named otherwise; elementary disk integral fixed before recognition",
   "cases": {
     "nominal": {
       "faces": 5,
@@ -360,6 +360,148 @@
       "triangles": 7680,
       "sha256": "58925817a8bfb11fafb1655e1350e0bdfa0aeec6fd3b90d9d6a6c74758fd995b"
     },
+    "no_witness": {
+      "faces": 5,
+      "planes": 2,
+      "cylinders": 1,
+      "cones": 0,
+      "spheres": 0,
+      "tori": 2,
+      "toroidal_fillets": 2,
+      "radius_mm": 8.0,
+      "land_height_mm": 5.0,
+      "volume_mm3": 1645.0332339142128,
+      "bounds_mm": [
+        [
+          -8.0,
+          -8.0,
+          0.0
+        ],
+        [
+          8.0,
+          8.0,
+          8.5
+        ]
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "tori_parameters": [
+        {
+          "major_radius_mm": 6.5,
+          "minor_radius_mm": 1.5,
+          "center_mm": [
+            0.0,
+            0.0,
+            1.5
+          ],
+          "meridian_rad": [
+            -1.5707963267948966,
+            0.0
+          ]
+        },
+        {
+          "major_radius_mm": 6.0,
+          "minor_radius_mm": 2.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            6.5
+          ],
+          "meridian_rad": [
+            0.0,
+            1.5707963267948966
+          ]
+        }
+      ],
+      "triangles": 3328,
+      "sha256": "48fecb2e1486f32b4740c690ba3830a6b3a63903de60e174d55e3ff8d5c149f4"
+    },
+    "one_witness": {
+      "faces": 5,
+      "planes": 2,
+      "cylinders": 1,
+      "cones": 0,
+      "spheres": 0,
+      "tori": 2,
+      "toroidal_fillets": 2,
+      "radius_mm": 8.0,
+      "land_height_mm": 5.0,
+      "volume_mm3": 1645.0332339142128,
+      "bounds_mm": [
+        [
+          -8.0,
+          -8.0,
+          0.0
+        ],
+        [
+          8.0,
+          8.0,
+          8.5
+        ]
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "tori_parameters": [
+        {
+          "major_radius_mm": 6.5,
+          "minor_radius_mm": 1.5,
+          "center_mm": [
+            0.0,
+            0.0,
+            1.5
+          ],
+          "meridian_rad": [
+            -1.5707963267948966,
+            0.0
+          ]
+        },
+        {
+          "major_radius_mm": 6.0,
+          "minor_radius_mm": 2.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            6.5
+          ],
+          "meridian_rad": [
+            0.0,
+            1.5707963267948966
+          ]
+        }
+      ],
+      "triangles": 3456,
+      "sha256": "41ab904df972aa5c040f5c26dfc8a0577a4606f1304b69547d16bd7c7b4e26d2"
+    },
+    "concave": {
+      "faces": 6,
+      "planes": 2,
+      "cylinders": 2,
+      "cones": 0,
+      "spheres": 0,
+      "tori": 2,
+      "volume_mm3": 2200.276174079694,
+      "cavity": true,
+      "bounds_mm": [
+        [
+          -12.0,
+          -12.0,
+          0.0
+        ],
+        [
+          12.0,
+          12.0,
+          8.5
+        ]
+      ],
+      "triangles": 3840,
+      "sha256": "ddf39bc2bfbc67702175fa382496f482ddb88ab79a964064188749732a91727a"
+    },
     "binary": {
       "faces": 5,
       "planes": 2,
@@ -454,18 +596,6 @@
     }
   },
   "negative_cases": {
-    "no_witness": {
-      "reason": "No interior source ring on the central land",
-      "surfaces_error": "recognition.surface_unproven",
-      "app_surfaces_error": "recognition.surface_unproven",
-      "sha256": "48fecb2e1486f32b4740c690ba3830a6b3a63903de60e174d55e3ff8d5c149f4"
-    },
-    "one_witness": {
-      "reason": "Only one interior source ring on the central land",
-      "surfaces_error": "recognition.surface_unproven",
-      "app_surfaces_error": "recognition.surface_unproven",
-      "sha256": "41ab904df972aa5c040f5c26dfc8a0577a4606f1304b69547d16bd7c7b4e26d2"
-    },
     "short_land": {
       "reason": "Central land unresolved at the default source uncertainty",
       "surfaces_error": "recognition.surface_unproven",
@@ -501,12 +631,6 @@
       "surfaces_error": "recognition.unsupported",
       "app_surfaces_error": "recognition.surface_unproven",
       "sha256": "7118e5ec7a9bf8df1502f39b1e4a9e1749653014d4b9015a7d47993b544c868f"
-    },
-    "concave": {
-      "reason": "Two toroidal fillets bound a source through-cavity, outside the exterior C2a contract",
-      "surfaces_error": "recognition.surface_unproven",
-      "app_surfaces_error": "recognition.surface_unproven",
-      "sha256": "ddf39bc2bfbc67702175fa382496f482ddb88ab79a964064188749732a91727a"
     }
   },
   "touching_error": "cad.bodies_separation_budget",

@@ -1578,7 +1578,7 @@ fn historical_sections(
     let mut split: Vec<_> = breaks.into_iter().collect();
     let mut sections = Vec::new();
     // Keep the measured cylindrical radius before the historical one-fillet
-    // canonicalization. Only a second, opposite end arc may reuse it below.
+    // canonicalization. Only a second end arc may reuse it below.
     let mut first_torus_source = None;
     let mut double_torus = false;
     let mut pair_index = 0;
@@ -1640,13 +1640,13 @@ fn historical_sections(
                 (high.radius, z0, [0., PI / 2.])
             } else if upper_cylinder && ends[0] == 0 && low.radius < high.radius {
                 (low.radius, z1, [-PI / 2., 0.])
-            } else if split.len() == 3
+            } else if split.len() <= 4
                 && lower_cylinder
                 && ends[1] == nodes.len() - 1
                 && low.radius < high.radius
             {
                 (high.radius, z0, [PI / 2., PI])
-            } else if split.len() == 3 && upper_cylinder && ends[0] == 0 && low.radius > high.radius
+            } else if split.len() <= 4 && upper_cylinder && ends[0] == 0 && low.radius > high.radius
             {
                 (low.radius, z1, [-PI, -PI / 2.])
             } else {
@@ -1911,7 +1911,7 @@ fn canonicalize_double_torus(
         || lower.ends != [0, run[0]]
         || land.ends != run
         || upper_ends != [run[1], nodes.len() - 1]
-        || !matches!(lower.shape, Shape::Torus { v, .. } if v == [-PI / 2., 0.])
+        || !matches!(lower.shape, Shape::Torus { .. })
         || !matches!(land.shape, Shape::Cylinder)
     {
         return Err(unproven(
@@ -1923,48 +1923,98 @@ fn canonicalize_double_torus(
         .max(o.plane_tolerance_mm)
         .max(o.weld_tolerance_mm);
     work.spend((run[1] - run[0] + 1).saturating_mul(2))?;
+    let last = nodes.len() - 1;
     let low = nodes[run[0]].z;
     let high = nodes[run[1]].z;
-    if high - low <= 8. * epsilon
-        || !crate::revolved::resolved_run_samples(
-            low,
-            high,
-            nodes[run[0]..=run[1]].iter().map(|n| n.z),
-            epsilon,
-        )
-    {
-        return Err(unproven(
-            "portée entre deux congés sans deux anneaux intérieurs résolus",
-        ));
+    // Each quarter circle has to span equal axial and radial extents and is
+    // checked on every vertex. That alone excludes a barrel whose equator is
+    // straddled by two rings: its mismatch is at least half the land height.
+    if high - low <= 8. * epsilon {
+        return Err(unproven("portée entre deux congés non résolue"));
     }
     let bottom_minor = low - nodes[0].z;
-    let top_minor = nodes[nodes.len() - 1].z - high;
-    if !radius.is_finite()
-        || bottom_minor.min(top_minor) <= 4. * epsilon
-        || radius - 2. * bottom_minor.max(top_minor) <= 4. * epsilon
-    {
+    let top_minor = nodes[last].z - high;
+    if !radius.is_finite() || bottom_minor.min(top_minor) <= 4. * epsilon {
         return Err(unproven("quarts de tore annulaire insuffisamment résolus"));
     }
-    // Only this new two-fillet path moves its terminal radii. The actual
-    // plane heights remain source values and all shared circles are reused.
-    nodes[0].radius = radius - bottom_minor;
-    let last = nodes.len() - 1;
-    nodes[last].radius = radius - top_minor;
+    // A fillet spreads away from the axis or closes towards it, on either end
+    // and on either side of the wall.
+    let terminal = |end: usize, minor: f64| -> Result<f64, FabError> {
+        let change = nodes[end].radius - radius;
+        if (change.abs() - minor).abs() > 2. * o.cylinder_fit_tolerance_mm {
+            return Err(unproven(
+                "rayons incompatibles avec un raccord torique tangent",
+            ));
+        }
+        if change < 0. && radius - 2. * minor <= 4. * epsilon {
+            return Err(unproven("quarts de tore annulaire insuffisamment résolus"));
+        }
+        Ok(radius + minor.copysign(change))
+    };
+    let bottom = terminal(0, bottom_minor)?;
+    let top = terminal(last, top_minor)?;
+    // Only this two-fillet path moves its terminal radii. The actual plane
+    // heights remain source values and all shared circles are reused.
+    nodes[0].radius = bottom;
+    nodes[last].radius = top;
     for node in &mut nodes[run[0]..=run[1]] {
         node.radius = radius;
     }
     lower.shape = Shape::Torus {
         center_z: low,
-        major: radius - bottom_minor,
+        major: bottom,
         minor: bottom_minor,
-        v: [-PI / 2., 0.],
+        v: if bottom < radius {
+            [-PI / 2., 0.]
+        } else {
+            [-PI, -PI / 2.]
+        },
     };
-    Ok(radius - top_minor)
+    Ok(top)
 }
 
 #[cfg(test)]
 mod double_torus_budget {
     use super::*;
+
+    #[test]
+    fn the_refined_bound_covers_every_sampled_point_and_never_loosens_the_direct_one() {
+        let (major, minor) = (11.4, 0.6);
+        for (du, dv, skew) in [
+            (0.12, 0.3, 0.),
+            (0.2, 0.05, 0.4),
+            (0.02, PI / 4., 1.),
+            (PI / 4., PI / 4., 0.5),
+        ] {
+            for v0 in [-PI, -PI / 2., 0., PI / 2.] {
+                let q = [
+                    [0.3, v0],
+                    [0.3 + du, v0 + skew * dv],
+                    [0.3 + 0.4 * du, v0 + dv],
+                ];
+                let direct =
+                    ((major + minor) * du * du + 2. * minor * du * dv + minor * dv * dv) / 8.;
+                let bound = refined_torus_chord(q, major, minor, direct);
+                assert!(bound <= direct);
+                let point = |u: f64, v: f64| {
+                    let r = major + minor * v.cos();
+                    [r * u.cos(), r * u.sin(), minor * v.sin()]
+                };
+                let mut sampled = 0_f64;
+                for i in 0..=60 {
+                    for j in 0..=60 - i {
+                        let w = [i, j, 60 - i - j].map(|k| k as f64 / 60.);
+                        let at = |c: usize| (0..3).map(|k| w[k] * q[k][c]).sum::<f64>();
+                        let facet = std::array::from_fn(|c| {
+                            (0..3).map(|k| w[k] * point(q[k][0], q[k][1])[c]).sum()
+                        });
+                        sampled = sampled.max(norm(sub(point(at(0), at(1)), facet)));
+                    }
+                }
+                assert!(sampled <= bound + 1e-15, "{sampled} > {bound}");
+            }
+        }
+    }
 
     #[test]
     fn a_second_fillet_cannot_bypass_the_shared_work_budget_or_mutate_on_failure() {
@@ -2208,6 +2258,32 @@ pub(crate) fn min_triangle_norm(a: V, b: V, c: V) -> f64 {
         .fold(f64::INFINITY, f64::min)
 }
 
+const TORUS_CELLS: usize = 4;
+
+/// Same distance as the direct Taylor bound, between a facet with its corners
+/// on the torus and the image of its parameters, but measured on a regular
+/// subdivision. The facet is affine, so the remainder inside one cell is the
+/// direct bound for parameter ranges divided by the number of cells.
+fn refined_torus_chord(q: [[f64; 2]; 3], major: f64, minor: f64, direct: f64) -> f64 {
+    let surface = |u: f64, v: f64| {
+        let radius = major + minor * v.cos();
+        [radius * u.cos(), radius * u.sin(), minor * v.sin()]
+    };
+    let corners = q.map(|[u, v]| surface(u, v));
+    let cells = TORUS_CELLS as f64;
+    let mut worst = 0_f64;
+    for i in 0..=TORUS_CELLS {
+        for j in 0..=TORUS_CELLS - i {
+            let weights = [i, j, TORUS_CELLS - i - j].map(|k| k as f64 / cells);
+            let mix = |f: &dyn Fn(usize) -> f64| (0..3).map(|k| weights[k] * f(k)).sum::<f64>();
+            let image = surface(mix(&|k| q[k][0]), mix(&|k| q[k][1]));
+            let facet = std::array::from_fn(|c| mix(&|k| corners[k][c]));
+            worst = worst.max(norm(sub(image, facet)));
+        }
+    }
+    direct.min(worst + direct / (cells * cells))
+}
+
 fn prove_section(
     a: &Analysis,
     p: &Patch,
@@ -2344,8 +2420,12 @@ fn prove_section(
                 2. * low.radius.max(high.radius) * (du / 4.).sin().powi(2)
             }
             Shape::Torus { major, minor, .. } => {
-                if dv > PI / 4. + 1e-12 {
-                    return Err(unproven("pas méridien du tore supérieur à 45°"));
+                // Meshers of CAD parts skip a few interior points, so that one
+                // facet may span several meridian steps. The quarter circle
+                // itself is witnessed by its levels; here a facet only has to
+                // stay well below it and within the distance budget.
+                if dv > PI / 3. + 1e-12 {
+                    return Err(unproven("pas méridien du tore supérieur à 60°"));
                 }
                 // Norms of S_uu, S_uv, S_vv are bounded respectively by
                 // major+minor, minor, minor. Taylor's integral remainder
@@ -2353,7 +2433,14 @@ fn prove_section(
                 // give this bound on every point of the triangle, including
                 // its interior. The oriented degree-one UV coverage check
                 // below supplies the corresponding analytic patch coverage.
-                ((major + minor) * du * du + 2. * minor * du * dv + minor * dv * dv) / 8.
+                let direct =
+                    ((major + minor) * du * du + 2. * minor * du * dv + minor * dv * dv) / 8.;
+                if direct > 0.5 * o.max_deviation_mm {
+                    work.spend(TORUS_CELLS * TORUS_CELLS)?;
+                    refined_torus_chord(q, major, minor, direct)
+                } else {
+                    direct
+                }
             }
         };
         errors.chord = errors.chord.max(chord);
@@ -2364,29 +2451,6 @@ fn prove_section(
             "couverture UV {} différente de {expected}",
             area.get()
         )));
-    }
-    if inner == Some(true)
-        && matches!(
-            p.sections.as_slice(),
-            [
-                Section {
-                    shape: Shape::Torus { .. },
-                    ..
-                },
-                Section {
-                    shape: Shape::Cylinder,
-                    ..
-                },
-                Section {
-                    shape: Shape::Torus { .. },
-                    ..
-                }
-            ]
-        )
-    {
-        return Err(unproven(
-            "la chaîne à deux congés est réservée à une paroi extérieure",
-        ));
     }
     Ok((errors, inner.unwrap()))
 }

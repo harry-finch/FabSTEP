@@ -20,55 +20,79 @@ fn manifest() -> serde_json::Value {
     serde_json::from_slice(&fixture("manifest.json")).unwrap()
 }
 
-#[test]
-fn native_reimport_preserves_both_tori_the_shared_land_and_nominal_volume() {
-    for mode in [ReconstructionMode::Surfaces, ReconstructionMode::Auto] {
-        for (name, expected) in manifest()["cases"].as_object().unwrap() {
-            if expected.get("bodies").is_some() {
-                continue;
+fn check_native_reimport(mode: ReconstructionMode, part: usize) {
+    let manifest = manifest();
+    let cases = manifest["cases"].as_object().unwrap();
+    let solids = cases.iter().filter(|(_, c)| c.get("bodies").is_none());
+    for (name, expected) in solids.skip(part).step_by(PARTS) {
+        let o = options(mode);
+        let converted = convert_stl(&fixture(&format!("{name}.stl")), &o)
+            .unwrap_or_else(|e| panic!("{name} {mode:?}: {e}"));
+        let r = &converted.report;
+        assert_eq!(r.cad.solids, 1);
+        let count = |family: &str| expected[family].as_u64().unwrap() as usize;
+        assert_eq!(r.cad.faces, count("faces"), "{name}");
+        assert_eq!(r.cad.planar_faces, count("planes"));
+        assert_eq!(r.cad.cylindrical_faces, count("cylinders"));
+        assert_eq!(r.cad.toroidal_faces, count("tori"));
+        assert_eq!(r.cad.conical_faces + r.cad.spherical_faces, 0);
+        let volume = expected["volume_mm3"].as_f64().unwrap();
+        assert!(
+            (r.cad.volume_mm3 - volume).abs() < volume * 2e-6,
+            "{name}: {} != {volume}",
+            r.cad.volume_mm3
+        );
+        for end in 0..2 {
+            for axis in 0..3 {
+                assert!(
+                    (r.cad.bounds_mm[end][axis]
+                        - expected["bounds_mm"][end][axis].as_f64().unwrap())
+                    .abs()
+                        < 3e-6,
+                    "{name}: {:?}",
+                    r.cad.bounds_mm
+                );
             }
-            let o = options(mode);
-            let converted = convert_stl(&fixture(&format!("{name}.stl")), &o)
-                .unwrap_or_else(|e| panic!("{name} {mode:?}: {e}"));
-            let r = &converted.report;
-            assert_eq!(r.cad.solids, 1);
-            assert_eq!(r.cad.faces, 5);
-            assert_eq!(r.cad.planar_faces, 2);
-            assert_eq!(r.cad.cylindrical_faces, 1);
-            assert_eq!(r.cad.toroidal_faces, 2);
-            assert_eq!(r.cad.conical_faces + r.cad.spherical_faces, 0);
-            let volume = expected["volume_mm3"].as_f64().unwrap();
-            assert!(
-                (r.cad.volume_mm3 - volume).abs() < volume * 2e-6,
-                "{name}: {} != {volume}",
-                r.cad.volume_mm3
-            );
-            for end in 0..2 {
-                for axis in 0..3 {
-                    assert!(
-                        (r.cad.bounds_mm[end][axis]
-                            - expected["bounds_mm"][end][axis].as_f64().unwrap())
-                        .abs()
-                            < 3e-6,
-                        "{name}: {:?}",
-                        r.cad.bounds_mm
-                    );
-                }
-            }
-            let rr = r.rounded_recognition.as_ref().unwrap();
-            assert_eq!(rr.model.revolved.mixed.vertices, r.analysis.mesh.vertices);
-            assert_eq!(rr.triangle_faces.len(), r.analysis.mesh.triangles.len());
-            assert_eq!(rr.report.toroidal_fillets, 2);
-            assert!(rr.report.max_deviation_bound_mm <= o.max_deviation_mm);
-            let fidelity = r.fidelity.as_ref().unwrap();
-            assert!(fidelity.source_samples > 0 && fidelity.result_samples > 0);
-            assert!(fidelity.source_to_result_mm <= o.max_deviation_mm);
-            assert!(fidelity.result_to_source_mm <= o.max_deviation_mm);
-            let step = std::str::from_utf8(&converted.step_bytes).unwrap();
-            assert_eq!(step.matches("TOROIDAL_SURFACE(").count(), 2);
-            assert_eq!(step.matches("CYLINDRICAL_SURFACE(").count(), 1);
         }
+        let rr = r.rounded_recognition.as_ref().unwrap();
+        assert_eq!(rr.model.revolved.mixed.vertices, r.analysis.mesh.vertices);
+        assert_eq!(rr.triangle_faces.len(), r.analysis.mesh.triangles.len());
+        assert_eq!(rr.report.toroidal_fillets, 2);
+        assert!(rr.report.max_deviation_bound_mm <= o.max_deviation_mm);
+        let fidelity = r.fidelity.as_ref().unwrap();
+        assert!(fidelity.source_samples > 0 && fidelity.result_samples > 0);
+        assert!(fidelity.source_to_result_mm <= o.max_deviation_mm);
+        assert!(fidelity.result_to_source_mm <= o.max_deviation_mm);
+        let step = std::str::from_utf8(&converted.step_bytes).unwrap();
+        assert_eq!(step.matches("TOROIDAL_SURFACE(").count(), 2);
+        assert_eq!(
+            step.matches("CYLINDRICAL_SURFACE(").count(),
+            count("cylinders")
+        );
     }
+}
+
+// The same cases for both modes, split only to run side by side.
+const PARTS: usize = 2;
+
+#[test]
+fn surfaces_preserve_both_tori_the_shared_land_and_nominal_volume() {
+    check_native_reimport(ReconstructionMode::Surfaces, 0);
+}
+
+#[test]
+fn surfaces_preserve_the_other_cases() {
+    check_native_reimport(ReconstructionMode::Surfaces, 1);
+}
+
+#[test]
+fn auto_preserves_both_tori_the_shared_land_and_nominal_volume() {
+    check_native_reimport(ReconstructionMode::Auto, 0);
+}
+
+#[test]
+fn auto_preserves_the_other_cases() {
+    check_native_reimport(ReconstructionMode::Auto, 1);
 }
 
 #[test]

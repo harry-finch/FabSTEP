@@ -8,7 +8,7 @@ Le banc public R-122 a servi à vérifier la fusion plane R-123 et les domaines 
 
 Le rejeu V-1287 de Flansch a atteint le plafond de trente minutes. Avant un nouvel essai post-v1, mesurer le coût des colliers non coplanaires sur une petite pièce publique. Les qualifications intermédiaires utilisent de petits solides indépendants. Les prochains lots portent sur une famille de formes utilisable sur plusieurs pièces. Pour une amélioration issue de Flansch, vérifier aussi une pièce indépendante via la conversion STL → STEP de l’application. Suivre le résultat de ces essais dans le chantier concerné (chaînes coniques, révolutions courbes, congés, boîtiers ou perçages).
 
-**Avancement : 126 livrés sur 135** (93 %)
+**Avancement : 126 livrés sur 137** (92 %)
 
 ## Restant à faire
 
@@ -22,13 +22,17 @@ Le rejeu V-1287 de Flansch a atteint le plafond de trente minutes. Avant un nouv
    Compenser l’arrondi des pièces inclinées et reconnaître les arcs de 340° et les arcs courts. Le circlip et la poulie du corpus public retrouvent toutes leurs faces.
 5. **[R-136 Reconstruire un tube percé d’un seul côté](roadmap/items/R-136-reconstruire-un-tube-perce-d-un-seul-cote.md)** · À tester · jalon post-v1
    Reconnaître une goupille creuse dont une seule paroi est percée : deux plans et trois cylindres, avec preuve des deux bouches du perçage.
-6. **[R-021 Étudier la réutilisation entre instances 3MF](roadmap/items/R-021-etudier-la-reutilisation-entre-instances-3mf.md)** · Idée · jalon audit
+6. **[R-137 Reconstruire les parois à deux congés](roadmap/items/R-137-reconstruire-les-parois-a-deux-conges.md)** · À tester · jalon post-v1
+   Bossages avec congé en pied et arrondi en tête, lamages et trous arrondis des deux côtés retrouvent leurs vraies faces au lieu de milliers de facettes.
+7. **[R-138 Reconstruire les six-pans chanfreinés](roadmap/items/R-138-reconstruire-les-six-pans-chanfreines.md)** · Idée · jalon post-v1
+   Écrous et têtes de vis : représenter le chanfrein conique coupé par les pans, aujourd’hui laissé en facettes.
+8. **[R-021 Étudier la réutilisation entre instances 3MF](roadmap/items/R-021-etudier-la-reutilisation-entre-instances-3mf.md)** · Idée · jalon audit
    AUD-006 — Démontrer un gain sur plusieurs instances ; établir un contrat tenant compte des transformations, de l’arrondi, du soudage et de la provenance avant tout cache
-7. **[R-055 3MF Production — références multi-modèles](roadmap/items/R-055-3mf-production-references-multi-modeles.md)** · Idée · jalon post-v1
+9. **[R-055 3MF Production — références multi-modèles](roadmap/items/R-055-3mf-production-references-multi-modeles.md)** · Idée · jalon post-v1
    Étendre l’import au-delà de 3MF Core ; les références Production restent actuellement refusées.
-8. **[R-118 Exporter un rapport Markdown en CLI et exposer une passerelle MCP locale](roadmap/items/R-118-exporter-un-rapport-markdown-en-cli-et-exposer.md)** · Idée · jalon post-v1
+10. **[R-118 Exporter un rapport Markdown en CLI et exposer une passerelle MCP locale](roadmap/items/R-118-exporter-un-rapport-markdown-en-cli-et-exposer.md)** · Idée · jalon post-v1
    Ajouter une sortie Markdown lisible à fabstep-cli (--report) et un wrapper MCP optionnel appelant la CLI locale, sans modifier le moteur ni l'atelier bureau.
-9. **[R-018 Distribution — signature Developer ID et notarisation](roadmap/items/R-018-distribution-signature-developer-id-et-notarisation.md)** · Idée · jalon distribution
+11. **[R-018 Distribution — signature Developer ID et notarisation](roadmap/items/R-018-distribution-signature-developer-id-et-notarisation.md)** · Idée · jalon distribution
    Signer et notariser le paquet macOS ; ces étapes restent ouvertes.
 
 ## Actions à faire
@@ -37,6 +41,7 @@ Le rejeu V-1287 de Flansch a atteint le plafond de trente minutes. Avant un nouv
 - [ ] [A-148](roadmap/actions/A-148-verifier-les-quatre-controles-macos-sur-github.md) Vérifier les quatre contrôles macOS sur GitHub (tester, R-134)
 - [ ] [A-149](roadmap/actions/A-149-controler-le-circlip-et-la-poulie-dans-fusion.md) Contrôler le circlip et la poulie dans Fusion (tester, R-135)
 - [ ] [A-150](roadmap/actions/A-150-controler-la-goupille-creuse-dans-fusion.md) Contrôler la goupille creuse dans Fusion (tester, R-136)
+- [ ] [A-151](roadmap/actions/A-151-controler-les-parois-a-deux-conges-dans-fusion.md) Contrôler les parois à deux congés dans Fusion (tester, R-137)
 
 ## Livré
 

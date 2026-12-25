@@ -1,0 +1,748 @@
+{
+ "unit": "mm",
+ "freecad": "1.1.1",
+ "occ": "7.8.1",
+ "deflection": [
+  0.03,
+  0.5
+ ],
+ "cases": {
+  "boss": {
+   "kind": "solid",
+   "triangles": 1652,
+   "faces": [
+    {
+     "family": "cylinder",
+     "triangles": [
+      0,
+      74
+     ],
+     "radius_mm": 4.0
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      74,
+      793
+     ],
+     "radius_mm": 0.5
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      793,
+      1566
+     ],
+     "radius_mm": 0.8
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1566,
+      1598
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1598,
+      1642
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1642,
+      1644
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1644,
+      1646
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1646,
+      1648
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1648,
+      1650
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1650,
+      1652
+     ]
+    }
+   ],
+   "volume_mm3": 1037.622745132,
+   "bounds_mm": [
+    [
+     -7.0,
+     -7.0,
+     0.0
+    ],
+    [
+     7.0,
+     7.0,
+     9.0
+    ]
+   ],
+   "sha256": "6e2c787fe61937dc6f198763c2d580f0e26020b5d136253ffc9e64f270e27cc0"
+  },
+  "boss-tilted": {
+   "kind": "solid",
+   "triangles": 1652,
+   "faces": [
+    {
+     "family": "cylinder",
+     "triangles": [
+      0,
+      74
+     ],
+     "radius_mm": 4.0
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      74,
+      793
+     ],
+     "radius_mm": 0.5
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      793,
+      1566
+     ],
+     "radius_mm": 0.8
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1566,
+      1598
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1598,
+      1642
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1642,
+      1644
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1644,
+      1646
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1646,
+      1648
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1648,
+      1650
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1650,
+      1652
+     ]
+    }
+   ],
+   "volume_mm3": 1037.622745132,
+   "bounds_mm": [
+    [
+     8.057167543223349,
+     -16.732379243226276,
+     14.443751564773242
+    ],
+    [
+     24.646770936609176,
+     2.5369482707607736,
+     30.49742565400875
+    ]
+   ],
+   "sha256": "a7b62dbc41f263739f7b37b8d97e4df8b3066815c43cf2b5dda65463f4cefd7d"
+  },
+  "boss-chamfered": {
+   "kind": "solid",
+   "triangles": 1004,
+   "faces": [
+    {
+     "family": "cylinder",
+     "triangles": [
+      0,
+      74
+     ],
+     "radius_mm": 4.0
+    },
+    {
+     "family": "cone",
+     "triangles": [
+      74,
+      145
+     ]
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      145,
+      918
+     ],
+     "radius_mm": 0.8
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      918,
+      950
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      950,
+      994
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      994,
+      996
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      996,
+      998
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      998,
+      1000
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1000,
+      1002
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1002,
+      1004
+     ]
+    }
+   ],
+   "volume_mm3": 1034.635781294,
+   "bounds_mm": [
+    [
+     -7.0,
+     -7.0,
+     0.0
+    ],
+    [
+     7.0,
+     7.0,
+     9.0
+    ]
+   ],
+   "sha256": "4f47dacb832a7eaf0ff750fe3e9dfc3f0879fa25ff550fb4b9a997dd0326035e"
+  },
+  "hole": {
+   "kind": "solid",
+   "triangles": 1436,
+   "faces": [
+    {
+     "family": "cylinder",
+     "triangles": [
+      0,
+      64
+     ],
+     "radius_mm": 3.0
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      64,
+      708
+     ],
+     "radius_mm": 0.8
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      708,
+      1350
+     ],
+     "radius_mm": 0.5
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1350,
+      1390
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1390,
+      1428
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1428,
+      1430
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1430,
+      1432
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1432,
+      1434
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1434,
+      1436
+     ]
+    }
+   ],
+   "volume_mm3": 667.110626377,
+   "bounds_mm": [
+    [
+     -7.0,
+     -7.0,
+     0.0
+    ],
+    [
+     7.0,
+     7.0,
+     4.0
+    ]
+   ],
+   "sha256": "86a1fca4cc5f6d6ed5149b1652530da9ea071a7ccd7d3e0aca6371526807ce79"
+  },
+  "counterbore": {
+   "kind": "solid",
+   "triangles": 1624,
+   "faces": [
+    {
+     "family": "cylinder",
+     "triangles": [
+      0,
+      74
+     ],
+     "radius_mm": 4.0
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      74,
+      834
+     ],
+     "radius_mm": 0.6
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      834,
+      1538
+     ],
+     "radius_mm": 0.4
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1538,
+      1581
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1581,
+      1614
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1614,
+      1616
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1616,
+      1618
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1618,
+      1620
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1620,
+      1622
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1622,
+      1624
+     ]
+    }
+   ],
+   "volume_mm3": 657.173255416,
+   "bounds_mm": [
+    [
+     -7.0,
+     -7.0,
+     0.0
+    ],
+    [
+     7.0,
+     7.0,
+     4.0
+    ]
+   ],
+   "sha256": "e7bf96dae874aa6b74828cc493f416cfd8cc7cad13ca7ef485d57cf69ea85eeb"
+  },
+  "shaft": {
+   "kind": "solid",
+   "triangles": 4774,
+   "faces": [
+    {
+     "family": "cylinder",
+     "triangles": [
+      0,
+      58
+     ],
+     "radius_mm": 2.5
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      58,
+      604
+     ],
+     "radius_mm": 0.3
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      604,
+      1204
+     ],
+     "radius_mm": 0.4
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1204,
+      1229
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1229,
+      1293
+     ]
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      1293,
+      1999
+     ],
+     "radius_mm": 0.7
+    },
+    {
+     "family": "cylinder",
+     "triangles": [
+      1999,
+      2073
+     ],
+     "radius_mm": 4.0
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      2073,
+      2833
+     ],
+     "radius_mm": 0.6
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      2833,
+      2915
+     ]
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      2915,
+      3779
+     ],
+     "radius_mm": 0.5
+    },
+    {
+     "family": "cylinder",
+     "triangles": [
+      3779,
+      3869
+     ],
+     "radius_mm": 6.0
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      3869,
+      4733
+     ],
+     "radius_mm": 0.5
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      4733,
+      4774
+     ]
+    }
+   ],
+   "volume_mm3": 778.017296252,
+   "bounds_mm": [
+    [
+     -6.0,
+     -6.0,
+     0.0
+    ],
+    [
+     6.0000001,
+     6.0,
+     13.0
+    ]
+   ],
+   "sha256": "bffee37af070e9ede8f2530ffbd9cdd9c6c57cc51fa4207e06677a2ae574e501"
+  },
+  "boss-elliptic": {
+   "kind": "refused",
+   "triangles": 1652,
+   "faces": [
+    {
+     "family": "cylinder",
+     "triangles": [
+      0,
+      74
+     ],
+     "radius_mm": 4.0
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      74,
+      793
+     ],
+     "radius_mm": 0.5
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      793,
+      1566
+     ],
+     "radius_mm": 0.8
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1566,
+      1598
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1598,
+      1642
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1642,
+      1644
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1644,
+      1646
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1646,
+      1648
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1648,
+      1650
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1650,
+      1652
+     ]
+    }
+   ],
+   "sha256": "95b6dba983c4c5c6d2c4a151167b91fe0efbf5e6481ba9358d23cb79dbe6ca40"
+  },
+  "boss-drafted": {
+   "kind": "refused",
+   "triangles": 1652,
+   "faces": [
+    {
+     "family": "cylinder",
+     "triangles": [
+      0,
+      74
+     ],
+     "radius_mm": 4.0
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      74,
+      793
+     ],
+     "radius_mm": 0.5
+    },
+    {
+     "family": "torus",
+     "triangles": [
+      793,
+      1566
+     ],
+     "radius_mm": 0.8
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1566,
+      1598
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1598,
+      1642
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1642,
+      1644
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1644,
+      1646
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1646,
+      1648
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1648,
+      1650
+     ]
+    },
+    {
+     "family": "plane",
+     "triangles": [
+      1650,
+      1652
+     ]
+    }
+   ],
+   "sha256": "dddb3ce017b7411853593c752ad4c35dc2d7afb4a4616e1af3697f1bcb32553d"
+  }
+ }
+}

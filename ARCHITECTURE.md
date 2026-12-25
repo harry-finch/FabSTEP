@@ -228,7 +228,7 @@ R-060 ajoute une recherche bornée de rupture uniquement après échec de la loi
 
 ## Profil exact à deux raccords toriques
 
-R-061 admet la chaîne extérieure Tore–Cylindre–Tore aux deux extrémités planes, avec deux témoins intérieurs sur la portée. Le rayon cylindrique démontré avant le premier ajustement sert à canonicaliser ensemble les deux quarts de tore. Toutes les sections repassent ensuite par les preuves vectorielles/UV et la borne composée ; les déplacements des cercles terminaux restent comptés. Le parcours à un tore conserve son calcul historique, les nouvelles variantes concaves sont refusées. Modèle et ABI inchangés : [ADR-0033](docs/adr/0033-double-toroidal-fillet.md).
+R-061 admet la chaîne Tore–Cylindre–Tore entre deux extrémités planes. Depuis R-137, chaque congé peut s’ouvrir ou se refermer, sur une paroi extérieure ou intérieure, et aucun anneau intermédiaire n’est demandé sur le cylindre ([ADR-0050](docs/adr/0050-walls-between-two-fillets.md)). Le rayon cylindrique démontré avant le premier ajustement sert à canonicaliser ensemble les deux quarts de tore. Toutes les sections repassent ensuite par les preuves vectorielles/UV et la borne composée ; les déplacements des cercles terminaux restent comptés. Le parcours à un tore conserve son calcul historique. Modèle et ABI inchangés : [ADR-0033](docs/adr/0033-double-toroidal-fillet.md).
 
 R-062 qualifie le modèle mixte existant sur une ou deux arêtes arrondies disjointes et un bac ouvert à huit coins cylindriques verticaux. Les boucles source, le fond et le rebord forment une frontière fermée de matière ; aucune sémantique de corps imbriqués ni de cavité enfermée n’est ajoutée. Les tangences sont vérifiées sur le corpus, sans nouvelle classification générale des congés.
 

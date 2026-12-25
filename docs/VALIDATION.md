@@ -3149,3 +3149,15 @@ Contrôles exécutés pour R-135 et R-136, dans des copies séparées du dépôt
 | `gros-stl` | 186 tests réussis, 5 ignorés |
 
 Le cas `pin-limit` et le rejeu d’une correction guidée ont été ajoutés ensuite ; les six tests de `ring_and_pin` passent sur l’état final. Relus dans FreeCAD, les STEP du circlip, de la goupille et de la poulie ont les mêmes familles de faces et les mêmes rayons à 10⁻⁴ mm que leurs références. Les essais dans Fusion restent à faire (A-149, A-150).
+
+## V-1295 — Parois à deux congés R-137
+
+Contrôles exécutés le 25 décembre 2026 sur l’état final, macOS arm64, OCCT 7.9.3 :
+
+- Section `moteur` : 167 suites, 841 tests réussis, 19 ignorés, aucun échec.
+- Sections `qualite` et `bureau` : 33 tests Python dont 11 ignorés, 260 tests UI réussis, 57 tests bureau réussis et un ignoré.
+- Section `gros-stl` : 186 tests réussis, 5 ignorés.
+- `two_fillets` : 8 tests réussis. Sur les six pièces reconnues de `fixtures/two_fillets`, chaque face du STEP possède exactement les triangles d’une face CAO. Le congé elliptique et la paroi en dépouille sont refusés.
+- Corpus public, deux conversions de chaque pièce aux deux densités : mêmes faces, mêmes écarts et mêmes volumes que `fixtures/recognition_corpus/baseline.json`. Seules les durées changent. La bride reste en partie facettisée.
+
+Aucun essai dans Fusion n’a été fait ; il est demandé en [A-151](../roadmap/actions/A-151-controler-les-parois-a-deux-conges-dans-fusion.md).

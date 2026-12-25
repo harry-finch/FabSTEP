@@ -15,3 +15,5 @@ Conserver le chemin historique à un tore. Les autres chaînes et méridiennes r
 ## Conséquences et limites
 
 Cette tranche réalise un premier profil exact ligne/arcs de R-033. Elle ne promet pas un profil arbitraire, un secteur angulaire, des retours axiaux ou une méridienne lisse ajustée. Les profils non tangents, portées absentes/ambiguës et dépassements de budgets restent refusés. Le corpus et les résultats exécutés sont distingués dans VALIDATION.
+
+Les limites aux parois extérieures et aux anneaux intermédiaires sont levées par l’[ADR-0050](0050-walls-between-two-fillets.md).
